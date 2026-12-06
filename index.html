@@ -151,7 +151,7 @@
         </button>
       </div>
 
-      <!-- 큰 약도 카드 (세로 모드에서 넉넉하게 보이도록 구성) -->
+      <!-- 큰 약도 카드 -->
       <section class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
         <div class="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -231,9 +231,12 @@
     <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
       <!-- 모달 상단 -->
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-emerald-50/60">
-        <div>
-          <span id="modalSpotName" class="text-xs font-bold text-emerald-700">황악산</span>
-          <h3 id="modalPlantName" class="text-xl sm:text-2xl font-black text-slate-900">식물 이름</h3>
+        <div class="flex items-center gap-3">
+          <div id="modalPlantBadgeArt" class="w-12 h-12 rounded-2xl bg-white border border-emerald-200 overflow-hidden shrink-0"></div>
+          <div>
+            <span id="modalSpotName" class="text-xs font-bold text-emerald-700">황악산</span>
+            <h3 id="modalPlantName" class="text-xl sm:text-2xl font-black text-slate-900">식물 이름</h3>
+          </div>
         </div>
         <button
           id="closePlantModalBtn"
@@ -247,7 +250,7 @@
 
       <!-- 모달 본문 -->
       <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
-        <!-- 사진 4장 영역 (구분 없이 1~4번 자유 등록) -->
+        <!-- 사진 4장 영역 -->
         <div>
           <div class="flex items-center justify-between mb-2.5">
             <h4 class="font-black text-slate-900 text-sm sm:text-base">📸 식물 사진 (최대 4장)</h4>
@@ -479,7 +482,189 @@ with check (bucket_id = 'plant-photos');</pre>
   <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
 
   <script>
-    // 초기 지역 및 장소/식물 데이터
+    // 식물별 맞춤 일러스트 생성기 (사진이 없을 때 각 식물에 어울리는 SVG 그림 제공)
+    function getPlantIllustrationSvg(plantName) {
+      const name = String(plantName || '').trim();
+
+      if (name.includes('생강나무')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#fefce8" />
+            <path d="M48 82 Q45 54 24 34 M48 64 Q64 46 74 36" stroke="#78350f" stroke-width="4" stroke-linecap="round" fill="none" />
+            <circle cx="22" cy="31" r="7" fill="#facc15" />
+            <circle cx="31" cy="24" r="6" fill="#fde047" />
+            <circle cx="16" cy="40" r="6" fill="#eab308" />
+            <circle cx="75" cy="34" r="7" fill="#facc15" />
+            <circle cx="67" cy="27" r="5.5" fill="#fde047" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('소나무') || name.includes('편백')) {
+        const needleColor = name.includes('편백') ? '#15803d' : '#166534';
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#f0fdf4" />
+            <path d="M48 84 L48 44" stroke="#7c2d12" stroke-width="5" stroke-linecap="round" />
+            <path d="M48 46 L22 24 M48 46 L26 16 M48 46 L74 24 M48 46 L70 16 M48 46 L48 14" stroke="${needleColor}" stroke-width="3.5" stroke-linecap="round" />
+            <ellipse cx="60" cy="64" rx="5" ry="8" fill="#a16207" transform="rotate(18 60 64)" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('진달래')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#fdf2f8" />
+            <path d="M48 84 Q46 58 34 42 M48 68 Q60 52 68 44" stroke="#6b4423" stroke-width="3.5" stroke-linecap="round" fill="none" />
+            <circle cx="33" cy="38" r="9" fill="#ec4899" />
+            <circle cx="43" cy="32" r="8" fill="#f472b6" />
+            <circle cx="69" cy="41" r="8.5" fill="#db2777" />
+            <circle cx="33" cy="38" r="2.5" fill="#fef08a" />
+            <circle cx="69" cy="41" r="2.5" fill="#fef08a" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('버드나무')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#ecfeff" />
+            <path d="M26 84 Q34 42 54 18" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+            <path d="M42 32 Q28 54 24 72 M50 24 Q46 52 44 74 M54 20 Q66 48 68 70" stroke="#22c55e" stroke-width="3" stroke-linecap="round" fill="none" />
+            <path d="M0 78 Q48 72 96 78 L96 96 L0 96 Z" fill="#bae6fd" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('억새') || name.includes('갈대')) {
+        const plumeColor = name.includes('갈대') ? '#e2e8f0' : '#f8fafc';
+        const stemColor = name.includes('갈대') ? '#65a30d' : '#84cc16';
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#f7fee7" />
+            <path d="M34 84 Q38 50 44 26 M52 84 Q56 54 66 22" stroke="${stemColor}" stroke-width="3.2" stroke-linecap="round" fill="none" />
+            <ellipse cx="46" cy="22" rx="6" ry="12" fill="${plumeColor}" stroke="#cbd5e1" stroke-width="1.5" transform="rotate(14 46 22)" />
+            <ellipse cx="68" cy="18" rx="6" ry="12" fill="${plumeColor}" stroke="#cbd5e1" stroke-width="1.5" transform="rotate(22 68 18)" />
+            <path d="M0 82 Q48 76 96 82 L96 96 L0 96 Z" fill="#fde68a" opacity="0.65" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('산딸기')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#fff1f2" />
+            <path d="M20 74 Q48 54 78 34" stroke="#4d7c0f" stroke-width="3.5" stroke-linecap="round" fill="none" />
+            <ellipse cx="36" cy="52" rx="10" ry="6" fill="#65a30d" transform="rotate(-20 36 52)" />
+            <ellipse cx="60" cy="40" rx="10" ry="6" fill="#4d7c0f" transform="rotate(-15 60 40)" />
+            <circle cx="48" cy="36" r="8" fill="#e11d48" />
+            <circle cx="46" cy="34" r="1.5" fill="#fda4af" />
+            <circle cx="50" cy="37" r="1.5" fill="#fda4af" />
+            <circle cx="47" cy="39" r="1.5" fill="#fda4af" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('신갈나무') || name.includes('참나무')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#f0fdf4" />
+            <path d="M48 84 L48 48" stroke="#78350f" stroke-width="5" stroke-linecap="round" />
+            <ellipse cx="34" cy="34" rx="14" ry="9" fill="#16a34a" transform="rotate(-22 34 34)" />
+            <ellipse cx="62" cy="34" rx="14" ry="9" fill="#15803d" transform="rotate(22 62 34)" />
+            <ellipse cx="48" cy="24" rx="15" ry="10" fill="#22c55e" />
+            <ellipse cx="68" cy="68" rx="6" ry="8" fill="#b45309" />
+            <path d="M62 62 Q68 58 74 62" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('고비')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#ecfdf5" />
+            <path d="M48 82 Q36 54 20 30 M48 82 Q48 50 48 22 M48 82 Q60 54 76 30" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" fill="none" />
+            <circle cx="25" cy="38" r="4" fill="#4ade80" />
+            <circle cx="31" cy="48" r="4" fill="#22c55e" />
+            <circle cx="48" cy="32" r="4" fill="#4ade80" />
+            <circle cx="48" cy="44" r="4" fill="#22c55e" />
+            <circle cx="71" cy="38" r="4" fill="#4ade80" />
+            <circle cx="65" cy="48" r="4" fill="#22c55e" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('동백나무')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#fef2f2" />
+            <ellipse cx="32" cy="54" rx="13" ry="7" fill="#14532d" transform="rotate(-24 32 54)" />
+            <ellipse cx="64" cy="54" rx="13" ry="7" fill="#166534" transform="rotate(24 64 54)" />
+            <circle cx="48" cy="38" r="14" fill="#dc2626" />
+            <circle cx="48" cy="38" r="5" fill="#facc15" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('칠면초')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#fff1f2" />
+            <path d="M48 84 L48 28 M48 62 L32 46 M48 52 L64 36 M48 40 L34 26" stroke="#be123c" stroke-width="4" stroke-linecap="round" />
+            <path d="M0 80 Q48 75 96 80 L96 96 L0 96 Z" fill="#fde68a" opacity="0.7" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('창포')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#f0fdf4" />
+            <path d="M36 82 L24 22 L42 78 Z" fill="#16a34a" />
+            <path d="M48 82 L48 16 L54 82 Z" fill="#22c55e" />
+            <path d="M56 82 L72 24 L62 82 Z" fill="#15803d" />
+            <circle cx="62" cy="34" r="6" fill="#facc15" />
+          </svg>
+        `;
+      }
+
+      if (name.includes('때죽나무')) {
+        return `
+          <svg viewBox="0 0 96 96" class="w-full h-full">
+            <rect width="96" height="96" fill="#f8fafc" />
+            <path d="M24 30 Q50 28 76 34" stroke="#4d7c0f" stroke-width="3" fill="none" />
+            <ellipse cx="34" cy="24" rx="10" ry="5.5" fill="#65a30d" />
+            <ellipse cx="62" cy="26" rx="10" ry="5.5" fill="#4d7c0f" />
+            <path d="M36 30 L33 44 L39 44 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+            <path d="M52 31 L49 46 L55 46 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+            <path d="M66 33 L63 47 L69 47 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+          </svg>
+        `;
+      }
+
+      // 새로 추가된 식물도 이름 해시로 색감과 잎 모양을 다르게 생성
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const hue = Math.abs(hash) % 360;
+      const flowerColor = `hsl(${(hue + 140) % 360}, 78%, 55%)`;
+      const leafColor = `hsl(${110 + (Math.abs(hash) % 50)}, 62%, 38%)`;
+
+      return `
+        <svg viewBox="0 0 96 96" class="w-full h-full">
+          <rect width="96" height="96" fill="#f0fdf4" />
+          <path d="M48 84 Q46 56 48 34" stroke="${leafColor}" stroke-width="4" stroke-linecap="round" fill="none" />
+          <ellipse cx="34" cy="56" rx="11" ry="6" fill="${leafColor}" transform="rotate(-25 34 56)" />
+          <ellipse cx="62" cy="50" rx="11" ry="6" fill="${leafColor}" transform="rotate(25 62 50)" />
+          <circle cx="48" cy="28" r="9" fill="${flowerColor}" />
+          <circle cx="48" cy="28" r="3" fill="#fef08a" />
+        </svg>
+      `;
+    }
+
+    // 초기 지역 및 장소/식물 데이터 (김천에 가제산 및 대표 식물 추가)
     const INITIAL_REGIONS = {
       gimcheon: {
         id: 'gimcheon',
@@ -492,7 +677,7 @@ with check (bucket_id = 'plant-photos');</pre>
             name: '황악산',
             type: '산',
             x: 170,
-            y: 230,
+            y: 215,
             description:
               '김천시 대항면 쪽에 우뚝 솟은 높은 산으로, 계곡과 숲길이 어우러져 다양한 산나무와 봄꽃이 자랍니다.'
           },
@@ -500,8 +685,8 @@ with check (bucket_id = 'plant-photos');</pre>
             id: 'baegunsan_gc',
             name: '백운산',
             type: '산',
-            x: 540,
-            y: 165,
+            x: 545,
+            y: 155,
             description:
               '김천 북동쪽 능선에 자리 잡은 산으로, 햇볕이 잘 드는 비탈과 숲속에서 참나무류와 야생화를 만날 수 있습니다.'
           },
@@ -509,17 +694,26 @@ with check (bucket_id = 'plant-photos');</pre>
             id: 'gamcheon',
             name: '감천',
             type: '강·하천',
-            x: 390,
-            y: 350,
+            x: 410,
+            y: 335,
             description:
               '김천의 여러 물줄기를 모아 흐르는 넓은 강으로, 강가 모래톱과 물가 주변에 물기를 좋아하는 풀과 나무가 자랍니다.'
+          },
+          {
+            id: 'gajesan_gc',
+            name: '가제산',
+            type: '산',
+            x: 525,
+            y: 475,
+            description:
+              '김천 남쪽 지례면과 조마면 사이에 솟아 있는 산으로, 숲길과 골짜기 주변에 튼튼한 활엽수와 양치식물이 자랍니다.'
           },
           {
             id: 'daedeoksan',
             name: '대덕산',
             type: '산',
-            x: 215,
-            y: 480,
+            x: 195,
+            y: 495,
             description:
               '김천 남서쪽 산줄기에 있는 산으로, 산골짜기마다 습기가 있어 숲풀과 산열매 식물이 잘 자라는 곳입니다.'
           }
@@ -564,6 +758,22 @@ with check (bucket_id = 'plant-photos');</pre>
             spotId: 'gamcheon',
             name: '물억새',
             description: '강가나 습한 땅에서 무리 지어 자라며 가을이 되면 은빛 털이 달린 이삭이 바람에 출렁여요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p7',
+            spotId: 'gajesan_gc',
+            name: '신갈나무',
+            description: '산비탈에서 잘 자라는 튼튼한 참나무로, 가을에는 다람쥐가 좋아하는 도토리가 열려요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p8',
+            spotId: 'gajesan_gc',
+            name: '고비',
+            description: '산골짜기나 숲 그늘에서 자라는 양치식물로, 봄에 새순이 돌돌 말린 모양으로 올라와요.',
             photos: [null, null, null, null],
             notes: []
           },
@@ -675,7 +885,7 @@ with check (bucket_id = 'plant-photos');</pre>
       }
     };
 
-    const STORAGE_KEY = 'gimcheon_suncheon_plant_wiki_v1';
+    const STORAGE_KEY = 'gimcheon_suncheon_plant_wiki_v2';
     const CLOUD_CONFIG_KEY = 'gimcheon_suncheon_supabase_config_v1';
 
     let state = loadLocalState();
@@ -745,7 +955,6 @@ with check (bucket_id = 'plant-photos');</pre>
       const baseUrl = cloudConfig.url.replace(/\/+$/, '');
       const endpoint = `${baseUrl}/rest/v1/plant_wiki_entries`;
 
-      // 사진 중 data URL이 있다면 Storage에 업로드 후 공개 URL로 치환
       const uploadedPhotos = [];
       for (let i = 0; i < 4; i++) {
         const photoVal = plant.photos[i] || null;
@@ -892,7 +1101,7 @@ with check (bucket_id = 'plant-photos');</pre>
       return '⛰️';
     }
 
-    // 지역 약도 렌더링 (배경색과 무관하게 선명한 글자 표시)
+    // 지역 약도 렌더링 (요청하신 불필요 문구 제거)
     function renderMap() {
       const region = state[currentRegionId];
       const activeSpotId = currentSpotId[currentRegionId];
@@ -906,7 +1115,6 @@ with check (bucket_id = 'plant-photos');</pre>
           <rect x="0" y="0" width="760" height="640" fill="#eef5f0" />
           <path d="M85,120 Q250,90 420,130 T685,150 L685,540 Q490,585 280,550 T85,500 Z" fill="#e2efe6" stroke="#cbd5e1" stroke-width="2" />
           <path d="M120,250 Q260,290 390,350 T620,470" fill="none" stroke="#7dd3fc" stroke-width="14" stroke-linecap="round" opacity="0.7" />
-          <text x="435" y="392" class="map-sublabel" font-size="14">물길 따라 흐르는 하천</text>
           <text x="64" y="64" class="map-sublabel" font-size="16">경상북도 김천시 권역</text>
         `;
       } else {
@@ -915,7 +1123,6 @@ with check (bucket_id = 'plant-photos');</pre>
           <path d="M90,105 Q320,75 560,115 Q680,145 675,320 Q665,450 540,515 L120,515 Z" fill="#e3efe8" stroke="#cbd5e1" stroke-width="2" />
           <path d="M405,195 Q425,255 430,300 Q435,380 465,455" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity="0.75" />
           <ellipse cx="475" cy="535" rx="155" ry="62" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5" opacity="0.65" />
-          <text x="415" y="608" class="map-sublabel" font-size="15">여자만 · 순천만 갯벌권</text>
           <text x="64" y="64" class="map-sublabel" font-size="16">전라남도 순천시 권역</text>
         `;
       }
@@ -1038,11 +1245,11 @@ with check (bucket_id = 'plant-photos');</pre>
               data-plant-id="${plant.id}"
               class="plant-card text-left bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 transition flex items-start gap-3.5 cursor-pointer"
             >
-              <div class="w-16 h-16 rounded-xl bg-white border border-slate-200 shrink-0 overflow-hidden flex items-center justify-center text-2xl">
+              <div class="w-16 h-16 rounded-xl bg-white border border-slate-200 shrink-0 overflow-hidden flex items-center justify-center">
                 ${
                   firstPhoto
                     ? `<img src="${firstPhoto}" alt="${escapeHtml(plant.name)}" class="w-full h-full object-cover" />`
-                    : '🌿'
+                    : getPlantIllustrationSvg(plant.name)
                 }
               </div>
               <div class="min-w-0 flex-1">
@@ -1092,6 +1299,7 @@ with check (bucket_id = 'plant-photos');</pre>
       const info = findPlantById(plantId);
       if (!info) return;
 
+      document.getElementById('modalPlantBadgeArt').innerHTML = getPlantIllustrationSvg(info.plant.name);
       document.getElementById('modalSpotName').textContent = `${state[info.regionId].name} · ${info.spot ? info.spot.name : ''}`;
       document.getElementById('modalPlantName').textContent = info.plant.name;
       document.getElementById('modalPlantDescText').textContent = info.plant.description || '아직 설명이 없습니다.';
