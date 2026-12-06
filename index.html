@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>전남-경북 수업교류: 두 지역의 식물지도</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f4f8f5;
+      color: #1e293b;
+      margin: 0;
+    }
+    .handwriting {
+      font-family: 'Gaegu', cursive;
+    }
+    .map-label {
+      font-weight: 900;
+      fill: #0f172a;
+      stroke: #ffffff;
+      stroke-width: 4px;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+      user-select: none;
+    }
+    .map-sublabel {
+      font-weight: 700;
+      fill: #334155;
+      stroke: #ffffff;
+      stroke-width: 3px;
+      paint-order: stroke fill;
+      stroke-linejoin: round;
+      user-select: none;
+    }
+    .spot-group {
+      cursor: pointer;
+    }
+    .spot-ring {
+      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .spot-group:hover .spot-ring {
+      opacity: 0.95;
+      stroke-width: 3.5;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 시작 페이지 -->
+  <section
+    id="landingPage"
+    class="min-h-screen flex items-center justify-center p-5 bg-gradient-to-b from-emerald-50 via-teal-50/60 to-amber-50/70"
+  >
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-emerald-100 p-7 sm:p-10 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-sm sm:text-base mb-5">
+        <span>🌿</span>
+        <span>전남-경북 수업교류</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
+        두 지역의 식물지도
+      </h1>
+
+      <p class="text-lg sm:text-2xl font-bold text-emerald-700 handwriting mb-6">
+        신대초등학교(순천), 김천다수초등학교(김천)
+      </p>
+
+      <div class="bg-slate-50 rounded-2xl p-5 sm:p-6 text-left border border-slate-200/80 mb-8 space-y-2.5 text-sm sm:text-base text-slate-700">
+        <p class="font-bold text-slate-900">함께 만드는 우리 지역 식물 위키</p>
+        <p>• 경북 김천과 전남 순천의 산, 강, 갯벌 등 주요 장소를 눌러 보세요.</p>
+        <p>• 자생하는 식물을 고르고 <strong>사진 4장</strong>과 설명, 관찰 느낌을 함께 채워요.</p>
+        <p>• 로그인 없이 바로 참여하며, 개인정보 보호를 위해 <strong>별명</strong>을 사용합니다.</p>
+      </div>
+
+      <button
+        id="enterBtn"
+        type="button"
+        class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-lg sm:text-xl shadow-lg shadow-emerald-600/25 transition cursor-pointer"
+      >
+        들어가기 →
+      </button>
+    </div>
+  </section>
+
+  <!-- 메인 앱 화면 -->
+  <div id="mainApp" class="hidden min-h-screen flex-col">
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <button
+          id="backHomeBtn"
+          type="button"
+          class="flex items-center gap-2 text-left group cursor-pointer"
+          title="시작 페이지로 돌아가기"
+        >
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-lg">🌱</span>
+          <div>
+            <div class="text-xs font-bold text-emerald-700">전남-경북 수업교류</div>
+            <div class="text-sm sm:text-base font-black text-slate-900 group-hover:text-emerald-700 transition">
+              두 지역의 식물지도
+            </div>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="openCloudModalBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+          >
+            <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="cloudStatusText">로컬 저장 중</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 태블릿 세로 모드 중심 메인 영역 -->
+    <main class="flex-1 w-full max-w-4xl mx-auto p-4 sm:p-5 flex flex-col gap-5">
+      <!-- 지역 전환 탭 (김천 / 순천) -->
+      <div class="grid grid-cols-2 gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        <button
+          id="tabGimcheon"
+          type="button"
+          class="py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-600 text-white shadow"
+        >
+          <span>🏔️</span>
+          <span>경북 김천 (김천다수초)</span>
+        </button>
+        <button
+          id="tabSuncheon"
+          type="button"
+          class="py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100"
+        >
+          <span>🌊</span>
+          <span>전남 순천 (신대초)</span>
+        </button>
+      </div>
+
+      <!-- 큰 약도 카드 (세로 모드에서 넉넉하게 보이도록 구성) -->
+      <section class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+        <div class="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="regionHeading" class="text-lg sm:text-xl font-black text-slate-900">
+              경북 김천 주요 장소 약도
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              약도에서 산, 강, 갯벌 등 원하는 곳을 누르면 지역 설명과 식물을 볼 수 있어요.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-bold text-slate-600">
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></i>산</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full bg-sky-500 inline-block"></i>강·하천</span>
+            <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full bg-amber-500 inline-block"></i>갯벌·습지</span>
+          </div>
+        </div>
+
+        <!-- SVG 약도 컨테이너 -->
+        <div class="p-2 sm:p-4 bg-[#f8fafc]">
+          <svg
+            id="regionMapSvg"
+            viewBox="0 0 760 640"
+            class="w-full h-[460px] sm:h-[560px] rounded-2xl border border-slate-200 bg-[#f4f7f5] block"
+            role="img"
+            aria-label="지역 약도"
+          ></svg>
+        </div>
+
+        <!-- 빠른 장소 선택 버튼 -->
+        <div id="quickSpotChips" class="px-4 sm:px-6 pb-4 flex flex-wrap gap-2"></div>
+      </section>
+
+      <!-- 선택한 지역의 설명 및 자생 식물 목록 -->
+      <section id="spotPanel" class="bg-white rounded-3xl border border-slate-200 shadow-md p-5 sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="spotTypeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">
+                산
+              </span>
+              <span id="spotSchoolBadge" class="text-xs font-bold text-slate-500">
+                김천다수초등학교 조사 구역
+              </span>
+            </div>
+            <h3 id="spotTitle" class="text-2xl font-black text-slate-900">황악산</h3>
+          </div>
+          <button
+            id="addPlantBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-sm border border-emerald-200 transition cursor-pointer"
+          >
+            + 우리 반 식물 추가
+          </button>
+        </div>
+
+        <p id="spotDescription" class="mt-4 text-sm sm:text-base text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200/70"></p>
+
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-base sm:text-lg font-black text-slate-900">
+              자생 식물 목록 (<span id="plantCount">0</span>종)
+            </h4>
+            <span class="text-xs text-slate-500">식물을 누르면 사진 4장과 느낌을 볼 수 있어요</span>
+          </div>
+
+          <div id="plantListGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 식물 위키 상세 모달 (사진 4장 + 설명 + 학생 별명 느낌) -->
+  <div
+    id="plantModal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+  >
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <!-- 모달 상단 -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-emerald-50/60">
+        <div>
+          <span id="modalSpotName" class="text-xs font-bold text-emerald-700">황악산</span>
+          <h3 id="modalPlantName" class="text-xl sm:text-2xl font-black text-slate-900">식물 이름</h3>
+        </div>
+        <button
+          id="closePlantModalBtn"
+          type="button"
+          class="w-10 h-10 rounded-full bg-white hover:bg-slate-100 border border-slate-200 font-black text-slate-700 flex items-center justify-center cursor-pointer"
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 모달 본문 -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
+        <!-- 사진 4장 영역 (구분 없이 1~4번 자유 등록) -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="font-black text-slate-900 text-sm sm:text-base">📸 식물 사진 (최대 4장)</h4>
+            <span class="text-xs text-slate-500">칸을 눌러 사진을 넣어 보세요</span>
+          </div>
+
+          <div id="photoSlotsGrid" class="grid grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- 식물 설명 편집 영역 -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-black text-slate-900 text-sm sm:text-base">📖 식물 설명</h4>
+            <button
+              id="toggleEditDescBtn"
+              type="button"
+              class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+            >
+              설명 고쳐 쓰기
+            </button>
+          </div>
+          <p id="modalPlantDescText" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+          <div id="descEditorBox" class="hidden mt-3 space-y-2">
+            <textarea
+              id="descTextarea"
+              rows="3"
+              class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              placeholder="이 식물의 생김새나 자라는 특징을 적어 보세요."
+            ></textarea>
+            <div class="flex justify-end gap-2">
+              <button
+                id="cancelDescBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                id="saveDescBtn"
+                type="button"
+                class="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer"
+              >
+                설명 저장
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 학생 관찰 느낌 남기기 (별명 사용, 개인정보 보호) -->
+        <div class="border-t border-slate-200 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="font-black text-slate-900 text-sm sm:text-base">💬 우리들의 관찰 느낌</h4>
+            <span class="text-xs text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full">
+              개인정보 보호를 위해 이름 대신 별명을 써요
+            </span>
+          </div>
+
+          <form id="noteForm" class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3.5 space-y-2.5 mb-4">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="nicknameInput"
+                type="text"
+                maxlength="16"
+                required
+                placeholder="별명 (예: 초록새싹, 순천바다)"
+                class="sm:w-48 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <input
+                id="feelingInput"
+                type="text"
+                maxlength="200"
+                required
+                placeholder="관찰한 느낌이나 궁금한 점을 적어 보세요!"
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div class="flex justify-end">
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+              >
+                느낌 남기기
+              </button>
+            </div>
+          </form>
+
+          <div id="notesList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 새 식물 추가 모달 -->
+  <div
+    id="addPlantModal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900">새 식물 추가하기</h3>
+        <button id="closeAddPlantBtn" type="button" class="text-slate-500 hover:text-slate-800 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="addPlantForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">식물 이름</label>
+          <input
+            id="newPlantName"
+            type="text"
+            required
+            placeholder="예: 갯질경이, 붓꽃, 갈대"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">식물 설명</label>
+          <textarea
+            id="newPlantDesc"
+            rows="3"
+            required
+            placeholder="어디에서 자라는지, 어떤 특징이 있는지 적어 주세요."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            id="cancelAddPlantBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold cursor-pointer"
+          >
+            취소
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold cursor-pointer"
+          >
+            추가하기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Supabase 연동 설정 모달 -->
+  <div
+    id="cloudModal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900">Supabase 실시간 연동 설정</h3>
+        <button id="closeCloudModalBtn" type="button" class="text-slate-500 hover:text-slate-800 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        김천다수초와 신대초가 함께 쓰는 Supabase 프로젝트 정보를 입력하면, 두 학교에서 올린 식물 사진 4장과 설명, 관찰 느낌이 실시간으로 함께 저장됩니다. 비워 두면 지금 쓰는 기기(로컬 저장소)에만 저장됩니다.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input
+            id="supabaseUrlInput"
+            type="url"
+            placeholder="https://xxxxxxxxxxxx.supabase.co"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
+          <input
+            id="supabaseKeyInput"
+            type="password"
+            placeholder="eyJhbGciOi..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      <details class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs text-slate-700">
+        <summary class="font-bold cursor-pointer text-slate-900">Supabase 테이블 & 버킷 생성 SQL 보기</summary>
+        <pre class="mt-2 overflow-x-auto bg-slate-900 text-emerald-200 p-3 rounded-xl text-[11px] leading-relaxed">create table if not exists public.plant_wiki_entries (
+  id text primary key,
+  region text not null,
+  spot_id text not null,
+  plant_name text not null,
+  description text default '',
+  photos jsonb default '[null,null,null,null]'::jsonb,
+  notes jsonb default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+
+alter table public.plant_wiki_entries enable row level security;
+
+create policy "allow public read write"
+on public.plant_wiki_entries
+for all using (true) with check (true);
+
+insert into storage.buckets (id, name, public)
+values ('plant-photos', 'plant-photos', true)
+on conflict (id) do nothing;
+
+create policy "allow public storage access"
+on storage.objects for all using (bucket_id = 'plant-photos')
+with check (bucket_id = 'plant-photos');</pre>
+      </details>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button
+          id="disconnectCloudBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+        >
+          로컬 모드로 전환
+        </button>
+        <div class="flex gap-2">
+          <button
+            id="testAndSaveCloudBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+          >
+            연결 및 저장
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 숨김 파일 입력 (사진 4장 개별 선택용) -->
+  <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+
+  <script>
+    // 초기 지역 및 장소/식물 데이터
+    const INITIAL_REGIONS = {
+      gimcheon: {
+        id: 'gimcheon',
+        name: '경북 김천',
+        school: '김천다수초등학교',
+        heading: '경북 김천 주요 장소 약도',
+        spots: [
+          {
+            id: 'hwangaksan',
+            name: '황악산',
+            type: '산',
+            x: 170,
+            y: 230,
+            description:
+              '김천시 대항면 쪽에 우뚝 솟은 높은 산으로, 계곡과 숲길이 어우러져 다양한 산나무와 봄꽃이 자랍니다.'
+          },
+          {
+            id: 'baegunsan_gc',
+            name: '백운산',
+            type: '산',
+            x: 540,
+            y: 165,
+            description:
+              '김천 북동쪽 능선에 자리 잡은 산으로, 햇볕이 잘 드는 비탈과 숲속에서 참나무류와 야생화를 만날 수 있습니다.'
+          },
+          {
+            id: 'gamcheon',
+            name: '감천',
+            type: '강·하천',
+            x: 390,
+            y: 350,
+            description:
+              '김천의 여러 물줄기를 모아 흐르는 넓은 강으로, 강가 모래톱과 물가 주변에 물기를 좋아하는 풀과 나무가 자랍니다.'
+          },
+          {
+            id: 'daedeoksan',
+            name: '대덕산',
+            type: '산',
+            x: 215,
+            y: 480,
+            description:
+              '김천 남서쪽 산줄기에 있는 산으로, 산골짜기마다 습기가 있어 숲풀과 산열매 식물이 잘 자라는 곳입니다.'
+          }
+        ],
+        plants: [
+          {
+            id: 'gc_p1',
+            spotId: 'hwangaksan',
+            name: '생강나무',
+            description: '봄에 노란 꽃이 먼저 피고, 잎이나 가지를 살짝 비비면 생강 비슷한 향이 나는 산나무예요.',
+            photos: [null, null, null, null],
+            notes: [
+              { nickname: '봄바람', text: '노란 꽃이 모여 핀 모습이 정말 환하고 예뻤어요.', time: '김천다수초' }
+            ]
+          },
+          {
+            id: 'gc_p2',
+            spotId: 'hwangaksan',
+            name: '소나무',
+            description: '바늘처럼 뾰족한 잎이 두 개씩 묶여 나오고 사계절 내내 푸른빛을 띠는 우리나라 대표 나무예요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p3',
+            spotId: 'baegunsan_gc',
+            name: '진달래',
+            description: '봄이 오면 잎보다 분홍빛 꽃이 먼저 피어나고, 꽃잎을 만지면 부드러운 느낌이 들어요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p4',
+            spotId: 'gamcheon',
+            name: '버드나무',
+            description: '물가 근처에서 잘 자라며 길고 가는 잎과 늘어진 가지가 강바람에 살랑살랑 흔들려요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p5',
+            spotId: 'gamcheon',
+            name: '물억새',
+            description: '강가나 습한 땅에서 무리 지어 자라며 가을이 되면 은빛 털이 달린 이삭이 바람에 출렁여요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'gc_p6',
+            spotId: 'daedeoksan',
+            name: '산딸기',
+            description: '숲 가장자리나 산길에서 자라는 작은 떨기나무로, 여름이 되면 빨갛고 달콤한 열매가 맺혀요.',
+            photos: [null, null, null, null],
+            notes: []
+          }
+        ]
+      },
+      suncheon: {
+        id: 'suncheon',
+        name: '전남 순천',
+        school: '신대초등학교',
+        heading: '전남 순천 주요 장소 약도',
+        spots: [
+          {
+            id: 'jogyesan',
+            name: '조계산',
+            type: '산',
+            x: 205,
+            y: 210,
+            description:
+              '순천을 대표하는 큰 산으로, 깊은 숲과 계곡 덕분에 난대·온대 식물이 함께 어우러져 자랍니다.'
+          },
+          {
+            id: 'dongcheon',
+            name: '동천',
+            type: '강·하천',
+            x: 430,
+            y: 300,
+            description:
+              '순천 도심을 지나 바다와 갯벌로 이어지는 하천으로, 물길 따라 다양한 수변 식물이 살아갑니다.'
+          },
+          {
+            id: 'suncheonman_tidal',
+            name: '순천만 갯벌',
+            type: '갯벌·습지',
+            x: 470,
+            y: 495,
+            description:
+              '밀물과 썰물이 드나드는 넓은 갯벌과 갈대밭으로, 짠물과 갯벌 환경에 적응한 특별한 식물들이 자랍니다.'
+          },
+          {
+            id: 'mohusan_sc',
+            name: '모후산',
+            type: '산',
+            x: 565,
+            y: 185,
+            description:
+              '순천 동북쪽에 자리한 산으로, 숲길 주변에 푸른 나무들과 계절마다 피는 들꽃이 자리 잡고 있습니다.'
+          }
+        ],
+        plants: [
+          {
+            id: 'sc_p1',
+            spotId: 'jogyesan',
+            name: '동백나무',
+            description: '윤기가 반짝이는 진한 초록 잎과 겨울부터 봄까지 피는 붉은 꽃이 인상적인 나무예요.',
+            photos: [null, null, null, null],
+            notes: [
+              { nickname: '남쪽햇살', text: '잎이 거울처럼 반짝여서 신기했어요!', time: '신대초' }
+            ]
+          },
+          {
+            id: 'sc_p2',
+            spotId: 'jogyesan',
+            name: '편백나무',
+            description: '비늘처럼 촘촘한 잎을 가지고 곧게 자라며, 가까이 가면 상쾌한 숲 향기가 나요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'sc_p3',
+            spotId: 'suncheonman_tidal',
+            name: '갈대',
+            description: '갯벌 가장자리나 물가 습지에서 키가 쑥쑥 자라며, 가을바람이 불면 넓은 들판이 황금빛으로 물들어요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'sc_p4',
+            spotId: 'suncheonman_tidal',
+            name: '칠면초',
+            description: '갯벌에서 자라는 한해살이 풀로, 계절이 바뀌면서 초록색에서 자주색·붉은색으로 색이 변해요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'sc_p5',
+            spotId: 'dongcheon',
+            name: '창포',
+            description: '물가나 습지에서 칼 모양의 긴 잎이 곧게 솟아 자라는 여러해살이 물가 식물이에요.',
+            photos: [null, null, null, null],
+            notes: []
+          },
+          {
+            id: 'sc_p6',
+            spotId: 'mohusan_sc',
+            name: '때죽나무',
+            description: '초여름에 하얀 꽃이 종처럼 아래로 매달려 피고, 가을에는 동그란 열매가 열리는 나무예요.',
+            photos: [null, null, null, null],
+            notes: []
+          }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'gimcheon_suncheon_plant_wiki_v1';
+    const CLOUD_CONFIG_KEY = 'gimcheon_suncheon_supabase_config_v1';
+
+    let state = loadLocalState();
+    let cloudConfig = loadCloudConfig();
+    let currentRegionId = 'gimcheon';
+    let currentSpotId = {
+      gimcheon: 'hwangaksan',
+      suncheon: 'jogyesan'
+    };
+    let activePlantId = null;
+    let activePhotoSlotIndex = 0;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('로컬 데이터 읽기 실패:', e);
+      }
+      return structuredClone(INITIAL_REGIONS);
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert('브라우저 저장 공간이 가득 찼습니다. 사진 용량을 줄이거나 일부를 지워 주세요.');
+      }
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveCloudConfig(cfg) {
+      cloudConfig = cfg;
+      if (cfg) {
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+      } else {
+        localStorage.removeItem(CLOUD_CONFIG_KEY);
+      }
+      updateCloudIndicator();
+    }
+
+    function updateCloudIndicator() {
+      const dot = document.getElementById('cloudDot');
+      const text = document.getElementById('cloudStatusText');
+      if (cloudConfig && cloudConfig.url && cloudConfig.key) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        text.textContent = 'Supabase 연동됨';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        text.textContent = '로컬 저장 중';
+      }
+    }
+
+    // Supabase REST 동기화 헬퍼
+    async function syncPlantToSupabase(regionId, plant) {
+      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key) return;
+      const baseUrl = cloudConfig.url.replace(/\/+$/, '');
+      const endpoint = `${baseUrl}/rest/v1/plant_wiki_entries`;
+
+      // 사진 중 data URL이 있다면 Storage에 업로드 후 공개 URL로 치환
+      const uploadedPhotos = [];
+      for (let i = 0; i < 4; i++) {
+        const photoVal = plant.photos[i] || null;
+        if (photoVal && photoVal.startsWith('data:image/')) {
+          try {
+            const blob = await (await fetch(photoVal)).blob();
+            const ext = blob.type.includes('png') ? 'png' : 'jpg';
+            const filePath = `${regionId}/${plant.id}_slot${i}_${Date.now()}.${ext}`;
+            const uploadRes = await fetch(`${baseUrl}/storage/v1/object/plant-photos/${filePath}`, {
+              method: 'POST',
+              headers: {
+                apikey: cloudConfig.key,
+                Authorization: `Bearer ${cloudConfig.key}`,
+                'Content-Type': blob.type || 'image/jpeg',
+                'x-upsert': 'true'
+              },
+              body: blob
+            });
+            if (uploadRes.ok) {
+              const publicUrl = `${baseUrl}/storage/v1/object/public/plant-photos/${filePath}`;
+              uploadedPhotos.push(publicUrl);
+              continue;
+            }
+          } catch (err) {
+            console.warn('사진 스토리지 업로드 실패, 로컬 데이터 유지:', err);
+          }
+        }
+        uploadedPhotos.push(photoVal);
+      }
+      plant.photos = uploadedPhotos;
+      saveLocalState();
+
+      await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          apikey: cloudConfig.key,
+          Authorization: `Bearer ${cloudConfig.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({
+          id: plant.id,
+          region: regionId,
+          spot_id: plant.spotId,
+          plant_name: plant.name,
+          description: plant.description || '',
+          photos: plant.photos,
+          notes: plant.notes || [],
+          updated_at: new Date().toISOString()
+        })
+      });
+    }
+
+    async function pullFromSupabase() {
+      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key) return;
+      const baseUrl = cloudConfig.url.replace(/\/+$/, '');
+      const res = await fetch(`${baseUrl}/rest/v1/plant_wiki_entries?select=*`, {
+        headers: {
+          apikey: cloudConfig.key,
+          Authorization: `Bearer ${cloudConfig.key}`
+        }
+      });
+      if (!res.ok) throw new Error('Supabase 데이터를 불러오지 못했습니다.');
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return;
+
+      rows.forEach((row) => {
+        const reg = state[row.region];
+        if (!reg) return;
+        const idx = reg.plants.findIndex((p) => p.id === row.id);
+        const mapped = {
+          id: row.id,
+          spotId: row.spot_id,
+          name: row.plant_name,
+          description: row.description || '',
+          photos: Array.isArray(row.photos) ? [...row.photos, null, null, null, null].slice(0, 4) : [null, null, null, null],
+          notes: Array.isArray(row.notes) ? row.notes : []
+        };
+        if (idx >= 0) {
+          reg.plants[idx] = mapped;
+        } else {
+          reg.plants.push(mapped);
+        }
+      });
+      saveLocalState();
+    }
+
+    // 페이지 전환
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      document.getElementById('landingPage').classList.add('hidden');
+      const mainApp = document.getElementById('mainApp');
+      mainApp.classList.remove('hidden');
+      mainApp.classList.add('flex');
+      renderAll();
+      if (cloudConfig && cloudConfig.url && cloudConfig.key) {
+        pullFromSupabase().then(renderAll).catch(() => {});
+      }
+    });
+
+    document.getElementById('backHomeBtn').addEventListener('click', () => {
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('flex');
+      document.getElementById('landingPage').classList.remove('hidden');
+    });
+
+    // 김천 / 순천 탭 전환
+    document.getElementById('tabGimcheon').addEventListener('click', () => {
+      currentRegionId = 'gimcheon';
+      updateRegionTabs();
+      renderAll();
+    });
+
+    document.getElementById('tabSuncheon').addEventListener('click', () => {
+      currentRegionId = 'suncheon';
+      updateRegionTabs();
+      renderAll();
+    });
+
+    function updateRegionTabs() {
+      const gcBtn = document.getElementById('tabGimcheon');
+      const scBtn = document.getElementById('tabSuncheon');
+      if (currentRegionId === 'gimcheon') {
+        gcBtn.className =
+          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-600 text-white shadow';
+        scBtn.className =
+          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
+      } else {
+        scBtn.className =
+          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-teal-600 text-white shadow';
+        gcBtn.className =
+          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
+      }
+    }
+
+    function getSpotColor(type) {
+      if (type === '강·하천') return '#0284c7';
+      if (type === '갯벌·습지') return '#d97706';
+      return '#15803d';
+    }
+
+    function getSpotIcon(type) {
+      if (type === '강·하천') return '💧';
+      if (type === '갯벌·습지') return '🌾';
+      return '⛰️';
+    }
+
+    // 지역 약도 렌더링 (배경색과 무관하게 선명한 글자 표시)
+    function renderMap() {
+      const region = state[currentRegionId];
+      const activeSpotId = currentSpotId[currentRegionId];
+      document.getElementById('regionHeading').textContent = region.heading;
+
+      const svg = document.getElementById('regionMapSvg');
+      let bgLayer = '';
+
+      if (currentRegionId === 'gimcheon') {
+        bgLayer = `
+          <rect x="0" y="0" width="760" height="640" fill="#eef5f0" />
+          <path d="M85,120 Q250,90 420,130 T685,150 L685,540 Q490,585 280,550 T85,500 Z" fill="#e2efe6" stroke="#cbd5e1" stroke-width="2" />
+          <path d="M120,250 Q260,290 390,350 T620,470" fill="none" stroke="#7dd3fc" stroke-width="14" stroke-linecap="round" opacity="0.7" />
+          <text x="435" y="392" class="map-sublabel" font-size="14">물길 따라 흐르는 하천</text>
+          <text x="64" y="64" class="map-sublabel" font-size="16">경상북도 김천시 권역</text>
+        `;
+      } else {
+        bgLayer = `
+          <rect x="0" y="0" width="760" height="640" fill="#f1f6f4" />
+          <path d="M90,105 Q320,75 560,115 Q680,145 675,320 Q665,450 540,515 L120,515 Z" fill="#e3efe8" stroke="#cbd5e1" stroke-width="2" />
+          <path d="M405,195 Q425,255 430,300 Q435,380 465,455" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity="0.75" />
+          <ellipse cx="475" cy="535" rx="155" ry="62" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5" opacity="0.65" />
+          <text x="415" y="608" class="map-sublabel" font-size="15">여자만 · 순천만 갯벌권</text>
+          <text x="64" y="64" class="map-sublabel" font-size="16">전라남도 순천시 권역</text>
+        `;
+      }
+
+      const spotsMarkup = region.spots
+        .map((spot) => {
+          const isSelected = spot.id === activeSpotId;
+          const color = getSpotColor(spot.type);
+          return `
+            <g class="spot-group" data-spot-id="${spot.id}">
+              <circle
+                class="spot-ring"
+                cx="${spot.x}"
+                cy="${spot.y}"
+                r="${isSelected ? 28 : 22}"
+                fill="${color}"
+                fill-opacity="${isSelected ? '0.24' : '0.12'}"
+                stroke="${color}"
+                stroke-width="${isSelected ? '3' : '2'}"
+                opacity="${isSelected ? '1' : '0.75'}"
+              />
+              <circle
+                cx="${spot.x}"
+                cy="${spot.y}"
+                r="14"
+                fill="${color}"
+                stroke="#ffffff"
+                stroke-width="3"
+              />
+              <text
+                x="${spot.x}"
+                y="${spot.y + 5}"
+                text-anchor="middle"
+                font-size="13"
+                fill="#ffffff"
+                style="user-select:none; pointer-events:none;"
+              >${getSpotIcon(spot.type)}</text>
+              <text
+                x="${spot.x}"
+                y="${spot.y - 24}"
+                text-anchor="middle"
+                class="map-label"
+                font-size="17"
+              >${escapeHtml(spot.name)}</text>
+            </g>
+          `;
+        })
+        .join('');
+
+      svg.innerHTML = bgLayer + spotsMarkup;
+
+      svg.querySelectorAll('.spot-group').forEach((el) => {
+        el.addEventListener('click', () => {
+          currentSpotId[currentRegionId] = el.getAttribute('data-spot-id');
+          renderAll();
+        });
+      });
+
+      // 빠른 장소 선택 칩
+      const chipsContainer = document.getElementById('quickSpotChips');
+      chipsContainer.innerHTML = region.spots
+        .map((spot) => {
+          const active = spot.id === activeSpotId;
+          return `
+            <button
+              type="button"
+              data-spot-id="${spot.id}"
+              class="quick-spot-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+                active
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }"
+            >
+              ${getSpotIcon(spot.type)} ${escapeHtml(spot.name)}
+            </button>
+          `;
+        })
+        .join('');
+
+      chipsContainer.querySelectorAll('.quick-spot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentSpotId[currentRegionId] = btn.getAttribute('data-spot-id');
+          renderAll();
+        });
+      });
+    }
+
+    // 선택된 장소 및 식물 목록 렌더링
+    function renderSpotPanel() {
+      const region = state[currentRegionId];
+      const spot = region.spots.find((s) => s.id === currentSpotId[currentRegionId]) || region.spots[0];
+      currentSpotId[currentRegionId] = spot.id;
+
+      document.getElementById('spotTypeBadge').textContent = spot.type;
+      document.getElementById('spotSchoolBadge').textContent = `${region.school} · ${region.name}`;
+      document.getElementById('spotTitle').textContent = spot.name;
+      document.getElementById('spotDescription').textContent = spot.description;
+
+      const plants = region.plants.filter((p) => p.spotId === spot.id);
+      document.getElementById('plantCount').textContent = plants.length;
+
+      const grid = document.getElementById('plantListGrid');
+      if (plants.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-8 text-slate-500 text-sm bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            아직 등록된 식물이 없어요. '+ 우리 반 식물 추가'를 눌러 첫 식물을 올려 보세요!
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = plants
+        .map((plant) => {
+          const photoCount = (plant.photos || []).filter(Boolean).length;
+          const noteCount = (plant.notes || []).length;
+          const firstPhoto = (plant.photos || []).find(Boolean);
+          return `
+            <button
+              type="button"
+              data-plant-id="${plant.id}"
+              class="plant-card text-left bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 transition flex items-start gap-3.5 cursor-pointer"
+            >
+              <div class="w-16 h-16 rounded-xl bg-white border border-slate-200 shrink-0 overflow-hidden flex items-center justify-center text-2xl">
+                ${
+                  firstPhoto
+                    ? `<img src="${firstPhoto}" alt="${escapeHtml(plant.name)}" class="w-full h-full object-cover" />`
+                    : '🌿'
+                }
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h5 class="font-black text-slate-900 text-base truncate">${escapeHtml(plant.name)}</h5>
+                  <span class="text-xs font-bold text-emerald-700 shrink-0">사진 ${photoCount}/4</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 line-clamp-2 mt-1">
+                  ${escapeHtml(plant.description || '설명을 적어 보세요.')}
+                </p>
+                <div class="mt-2 text-xs text-slate-500 font-medium">
+                  느낌 ${noteCount}개
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.plant-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          openPlantModal(card.getAttribute('data-plant-id'));
+        });
+      });
+    }
+
+    function renderAll() {
+      renderMap();
+      renderSpotPanel();
+      updateCloudIndicator();
+    }
+
+    // 식물 상세 위키 모달
+    function findPlantById(plantId) {
+      for (const regId of Object.keys(state)) {
+        const found = state[regId].plants.find((p) => p.id === plantId);
+        if (found) {
+          const spot = state[regId].spots.find((s) => s.id === found.spotId);
+          return { regionId: regId, plant: found, spot };
+        }
+      }
+      return null;
+    }
+
+    function openPlantModal(plantId) {
+      activePlantId = plantId;
+      const info = findPlantById(plantId);
+      if (!info) return;
+
+      document.getElementById('modalSpotName').textContent = `${state[info.regionId].name} · ${info.spot ? info.spot.name : ''}`;
+      document.getElementById('modalPlantName').textContent = info.plant.name;
+      document.getElementById('modalPlantDescText').textContent = info.plant.description || '아직 설명이 없습니다.';
+      document.getElementById('descTextarea').value = info.plant.description || '';
+      document.getElementById('descEditorBox').classList.add('hidden');
+
+      renderPhotoSlots(info.plant);
+      renderNotes(info.plant);
+
+      document.getElementById('plantModal').classList.remove('hidden');
+    }
+
+    function renderPhotoSlots(plant) {
+      const grid = document.getElementById('photoSlotsGrid');
+      const photos = Array.isArray(plant.photos) ? plant.photos : [null, null, null, null];
+
+      grid.innerHTML = [0, 1, 2, 3]
+        .map((idx) => {
+          const src = photos[idx];
+          return `
+            <div class="relative rounded-2xl border-2 ${
+              src ? 'border-emerald-200 bg-slate-100' : 'border-dashed border-slate-300 bg-slate-50'
+            } aspect-4/3 overflow-hidden flex flex-col items-center justify-center group">
+              ${
+                src
+                  ? `
+                    <img src="${src}" alt="${escapeHtml(plant.name)} 사진 ${idx + 1}" class="w-full h-full object-cover" />
+                    <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between">
+                      <span class="text-white text-xs font-bold">사진 ${idx + 1}</span>
+                      <div class="flex gap-1">
+                        <button
+                          type="button"
+                          data-slot="${idx}"
+                          class="replace-photo-btn px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-900 text-[11px] font-bold cursor-pointer"
+                        >
+                          바꾸기
+                        </button>
+                        <button
+                          type="button"
+                          data-slot="${idx}"
+                          class="remove-photo-btn px-2 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    </div>
+                  `
+                  : `
+                    <button
+                      type="button"
+                      data-slot="${idx}"
+                      class="add-photo-btn w-full h-full flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50/60 transition cursor-pointer p-3"
+                    >
+                      <span class="text-2xl">＋</span>
+                      <span class="text-xs sm:text-sm font-bold">사진 ${idx + 1} 넣기</span>
+                    </button>
+                  `
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.add-photo-btn, .replace-photo-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          activePhotoSlotIndex = Number(btn.getAttribute('data-slot'));
+          document.getElementById('photoFileInput').value = '';
+          document.getElementById('photoFileInput').click();
+        });
+      });
+
+      grid.querySelectorAll('.remove-photo-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const slotIdx = Number(btn.getAttribute('data-slot'));
+          const info = findPlantById(activePlantId);
+          if (!info) return;
+          info.plant.photos[slotIdx] = null;
+          saveLocalState();
+          renderPhotoSlots(info.plant);
+          renderSpotPanel();
+          await syncPlantToSupabase(info.regionId, info.plant);
+        });
+      });
+    }
+
+    // 사진 선택 시 자동 리사이징 후 4칸 중 한 곳에 저장
+    document.getElementById('photoFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || activePlantId === null) return;
+
+      const compressedDataUrl = await compressImageFile(file, 900, 0.78);
+      const info = findPlantById(activePlantId);
+      if (!info) return;
+
+      if (!Array.isArray(info.plant.photos)) {
+        info.plant.photos = [null, null, null, null];
+      }
+      info.plant.photos[activePhotoSlotIndex] = compressedDataUrl;
+      saveLocalState();
+      renderPhotoSlots(info.plant);
+      renderSpotPanel();
+      await syncPlantToSupabase(info.regionId, info.plant);
+    });
+
+    function compressImageFile(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width >= height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 설명 수정
+    document.getElementById('toggleEditDescBtn').addEventListener('click', () => {
+      document.getElementById('descEditorBox').classList.toggle('hidden');
+    });
+
+    document.getElementById('cancelDescBtn').addEventListener('click', () => {
+      document.getElementById('descEditorBox').classList.add('hidden');
+    });
+
+    document.getElementById('saveDescBtn').addEventListener('click', async () => {
+      const info = findPlantById(activePlantId);
+      if (!info) return;
+      const newDesc = document.getElementById('descTextarea').value.trim();
+      info.plant.description = newDesc;
+      document.getElementById('modalPlantDescText').textContent = newDesc || '아직 설명이 없습니다.';
+      document.getElementById('descEditorBox').classList.add('hidden');
+      saveLocalState();
+      renderSpotPanel();
+      await syncPlantToSupabase(info.regionId, info.plant);
+    });
+
+    // 별명 기반 관찰 느낌 등록
+    function renderNotes(plant) {
+      const list = document.getElementById('notesList');
+      const notes = Array.isArray(plant.notes) ? plant.notes : [];
+      if (notes.length === 0) {
+        list.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-3">아직 남겨진 느낌이 없어요. 첫 번째 느낌을 적어 보세요!</p>`;
+        return;
+      }
+
+      list.innerHTML = notes
+        .map(
+          (n) => `
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-black text-xs sm:text-sm text-emerald-800">${escapeHtml(n.nickname)}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(n.time || '')}</span>
+              </div>
+              <p class="text-sm text-slate-700">${escapeHtml(n.text)}</p>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    document.getElementById('noteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const info = findPlantById(activePlantId);
+      if (!info) return;
+
+      const nickname = document.getElementById('nicknameInput').value.trim();
+      const feeling = document.getElementById('feelingInput').value.trim();
+      if (!nickname || !feeling) return;
+
+      const schoolTag = state[info.regionId].school;
+      if (!Array.isArray(info.plant.notes)) info.plant.notes = [];
+      info.plant.notes.unshift({
+        nickname,
+        text: feeling,
+        time: schoolTag
+      });
+
+      document.getElementById('feelingInput').value = '';
+      saveLocalState();
+      renderNotes(info.plant);
+      renderSpotPanel();
+      await syncPlantToSupabase(info.regionId, info.plant);
+    });
+
+    document.getElementById('closePlantModalBtn').addEventListener('click', () => {
+      document.getElementById('plantModal').classList.add('hidden');
+      activePlantId = null;
+    });
+
+    // 새 식물 추가 모달
+    document.getElementById('addPlantBtn').addEventListener('click', () => {
+      document.getElementById('newPlantName').value = '';
+      document.getElementById('newPlantDesc').value = '';
+      document.getElementById('addPlantModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeAddPlantBtn').addEventListener('click', () => {
+      document.getElementById('addPlantModal').classList.add('hidden');
+    });
+
+    document.getElementById('cancelAddPlantBtn').addEventListener('click', () => {
+      document.getElementById('addPlantModal').classList.add('hidden');
+    });
+
+    document.getElementById('addPlantForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newPlantName').value.trim();
+      const description = document.getElementById('newPlantDesc').value.trim();
+      if (!name) return;
+
+      const reg = state[currentRegionId];
+      const newPlant = {
+        id: `${currentRegionId}_custom_${Date.now()}`,
+        spotId: currentSpotId[currentRegionId],
+        name,
+        description,
+        photos: [null, null, null, null],
+        notes: []
+      };
+      reg.plants.push(newPlant);
+      saveLocalState();
+      document.getElementById('addPlantModal').classList.add('hidden');
+      renderSpotPanel();
+      await syncPlantToSupabase(currentRegionId, newPlant);
+    });
+
+    // Supabase 설정 모달
+    document.getElementById('openCloudModalBtn').addEventListener('click', () => {
+      document.getElementById('supabaseUrlInput').value = cloudConfig?.url || '';
+      document.getElementById('supabaseKeyInput').value = cloudConfig?.key || '';
+      document.getElementById('cloudModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeCloudModalBtn').addEventListener('click', () => {
+      document.getElementById('cloudModal').classList.add('hidden');
+    });
+
+    document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
+      saveCloudConfig(null);
+      document.getElementById('supabaseUrlInput').value = '';
+      document.getElementById('supabaseKeyInput').value = '';
+      document.getElementById('cloudModal').classList.add('hidden');
+    });
+
+    document.getElementById('testAndSaveCloudBtn').addEventListener('click', async () => {
+      const url = document.getElementById('supabaseUrlInput').value.trim();
+      const key = document.getElementById('supabaseKeyInput').value.trim();
+      if (!url || !key) {
+        alert('Supabase URL과 Anon Key를 모두 입력해 주세요.');
+        return;
+      }
+
+      saveCloudConfig({ url, key });
+      try {
+        await pullFromSupabase();
+        renderAll();
+        alert('Supabase와 연결되었고 데이터를 불러왔습니다!');
+        document.getElementById('cloudModal').classList.add('hidden');
+      } catch (err) {
+        alert('연결 정보를 확인해 주세요. 테이블이 생성되었는지도 살펴보세요.');
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+  </script>
+</body>
+</html>
