@@ -254,7 +254,7 @@
         <div>
           <div class="flex items-center justify-between mb-2.5">
             <h4 class="font-black text-slate-900 text-sm sm:text-base">📸 식물 사진 (최대 4장)</h4>
-            <span class="text-xs text-slate-500">칸을 눌러 사진을 넣어 보세요</span>
+            <span id="photoUploadStatus" class="text-xs text-slate-500">칸을 눌러 사진을 넣어 보세요</span>
           </div>
 
           <div id="photoSlotsGrid" class="grid grid-cols-2 gap-3"></div>
@@ -405,7 +405,7 @@
       </div>
 
       <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-        김천다수초와 신대초가 함께 쓰는 Supabase 프로젝트 정보를 입력하면, 두 학교에서 올린 식물 사진 4장과 설명, 관찰 느낌이 실시간으로 함께 저장됩니다. 비워 두면 지금 쓰는 기기(로컬 저장소)에만 저장됩니다.
+        김천다수초와 신대초가 함께 쓰는 Supabase 프로젝트 정보를 입력하면, 두 학교에서 올린 식물 사진 4장과 설명, 관찰 느낌이 실시간으로 함께 저장됩니다.
       </p>
 
       <div class="space-y-3">
@@ -482,7 +482,15 @@ with check (bucket_id = 'plant-photos');</pre>
   <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
 
   <script>
-    // 식물별 맞춤 일러스트 생성기 (사진이 없을 때 각 식물에 어울리는 SVG 그림 제공)
+    // [중요] 모든 기기에서 자동 연동하려면 아래 url과 anonKey에 본인 Supabase 값을 입력하세요.
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://hnzndbbzgrlhdkbkqshn.supabase.co',
+      anonKey: 'sb_publishable_YaF4px4v2m6G593YoTyIzA_N9e_GJPi'
+    };
+
+    const STORAGE_DATA_KEY = 'plant_map_wiki_data_v1';
+    const STORAGE_CLOUD_KEY = 'plant_map_wiki_cloud_v1';
+
     function getPlantIllustrationSvg(plantName) {
       const name = String(plantName || '').trim();
 
@@ -643,7 +651,6 @@ with check (bucket_id = 'plant-photos');</pre>
         `;
       }
 
-      // 새로 추가된 식물도 이름 해시로 색감과 잎 모양을 다르게 생성
       let hash = 0;
       for (let i = 0; i < name.length; i++) {
         hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -664,7 +671,6 @@ with check (bucket_id = 'plant-photos');</pre>
       `;
     }
 
-    // 초기 지역 및 장소/식물 데이터 (김천에 가제산 및 대표 식물 추가)
     const INITIAL_REGIONS = {
       gimcheon: {
         id: 'gimcheon',
@@ -809,25 +815,25 @@ with check (bucket_id = 'plant-photos');</pre>
             x: 430,
             y: 300,
             description:
-              '순천 도심을 지나 바다와 갯벌로 이어지는 하천으로, 물길 따라 다양한 수변 식물이 살아갑니다.'
+              '순천 도심을 지나 바다와 갯벌로 이어지는 하천으로, 물길 따라 다양한 수변 식물과 풀들이 자랍니다.'
           },
           {
-            id: 'suncheonman_tidal',
-            name: '순천만 갯벌',
+            id: 'suncheonman_wetland',
+            name: '순천만 갯벌·갈대밭',
             type: '갯벌·습지',
-            x: 470,
+            x: 525,
             y: 495,
             description:
-              '밀물과 썰물이 드나드는 넓은 갯벌과 갈대밭으로, 짠물과 갯벌 환경에 적응한 특별한 식물들이 자랍니다.'
+              '바닷물과 민물이 만나는 넓은 갯벌과 습지로, 소금기가 있는 땅과 물가에서 자라는 특별한 염생식물과 갈대가 무성합니다.'
           },
           {
-            id: 'mohusan_sc',
-            name: '모후산',
+            id: 'seonamsa_valley',
+            name: '선암사 숲길',
             type: '산',
-            x: 565,
-            y: 185,
+            x: 545,
+            y: 165,
             description:
-              '순천 동북쪽에 자리한 산으로, 숲길 주변에 푸른 나무들과 계절마다 피는 들꽃이 자리 잡고 있습니다.'
+              '계곡 물소리와 함께 숲이 울창한 곳으로, 습한 그늘과 돌담 주변에 푸른 나무와 꽃들이 잘 자랍니다.'
           }
         ],
         plants: [
@@ -835,49 +841,49 @@ with check (bucket_id = 'plant-photos');</pre>
             id: 'sc_p1',
             spotId: 'jogyesan',
             name: '동백나무',
-            description: '윤기가 반짝이는 진한 초록 잎과 겨울부터 봄까지 피는 붉은 꽃이 인상적인 나무예요.',
+            description: '겨울부터 봄까지 반짝이는 진초록 잎 사이로 붉은 꽃이 피어나는 남쪽 지방의 대표적인 나무예요.',
             photos: [null, null, null, null],
             notes: [
-              { nickname: '남쪽햇살', text: '잎이 거울처럼 반짝여서 신기했어요!', time: '신대초' }
+              { nickname: '신대초록', text: '겨울 바람 속에서도 빨간 꽃이 피어 있어서 신기했어요!', time: '신대초' }
             ]
           },
           {
             id: 'sc_p2',
             spotId: 'jogyesan',
-            name: '편백나무',
-            description: '비늘처럼 촘촘한 잎을 가지고 곧게 자라며, 가까이 가면 상쾌한 숲 향기가 나요.',
+            name: '편백',
+            description: '비늘처럼 촘촘한 잎과 은은한 나무 향기가 특징이며, 숲속 공기를 상쾌하게 만들어 줘요.',
             photos: [null, null, null, null],
             notes: []
           },
           {
             id: 'sc_p3',
-            spotId: 'suncheonman_tidal',
-            name: '갈대',
-            description: '갯벌 가장자리나 물가 습지에서 키가 쑥쑥 자라며, 가을바람이 불면 넓은 들판이 황금빛으로 물들어요.',
+            spotId: 'dongcheon',
+            name: '창포',
+            description: '물가나 습지에서 칼 모양 잎이 쭉 뻗어 자라며, 여름에 노란 꽃이삭을 피우는 물가 식물이에요.',
             photos: [null, null, null, null],
             notes: []
           },
           {
             id: 'sc_p4',
-            spotId: 'suncheonman_tidal',
-            name: '칠면초',
-            description: '갯벌에서 자라는 한해살이 풀로, 계절이 바뀌면서 초록색에서 자주색·붉은색으로 색이 변해요.',
+            spotId: 'suncheonman_wetland',
+            name: '갈대',
+            description: '갯벌 가장자리와 물가 습지에서 키가 크게 자라며, 가을에 황금빛·은빛 이삭이 넓은 들판을 채워요.',
             photos: [null, null, null, null],
             notes: []
           },
           {
             id: 'sc_p5',
-            spotId: 'dongcheon',
-            name: '창포',
-            description: '물가나 습지에서 칼 모양의 긴 잎이 곧게 솟아 자라는 여러해살이 물가 식물이에요.',
+            spotId: 'suncheonman_wetland',
+            name: '칠면초',
+            description: '갯벌에서 자라는 염생식물로, 계절이 바뀌면서 초록빛에서 자주·붉은빛으로 색이 변해요.',
             photos: [null, null, null, null],
             notes: []
           },
           {
             id: 'sc_p6',
-            spotId: 'mohusan_sc',
+            spotId: 'seonamsa_valley',
             name: '때죽나무',
-            description: '초여름에 하얀 꽃이 종처럼 아래로 매달려 피고, 가을에는 동그란 열매가 열리는 나무예요.',
+            description: '초여름에 하얀 종 모양 꽃이 가지 끝에 주렁주렁 매달려 피어나는 아름다운 숲나무예요.',
             photos: [null, null, null, null],
             notes: []
           }
@@ -885,383 +891,471 @@ with check (bucket_id = 'plant-photos');</pre>
       }
     };
 
-    const STORAGE_KEY = 'gimcheon_suncheon_plant_wiki_v2';
-    const CLOUD_CONFIG_KEY = 'gimcheon_suncheon_supabase_config_v1';
-
-    let state = loadLocalState();
-    let cloudConfig = loadCloudConfig();
-    let currentRegionId = 'gimcheon';
-    let currentSpotId = {
-      gimcheon: 'hwangaksan',
-      suncheon: 'jogyesan'
-    };
-    let activePlantId = null;
-    let activePhotoSlotIndex = 0;
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          return JSON.parse(raw);
-        }
-      } catch (e) {
-        console.warn('로컬 데이터 읽기 실패:', e);
-      }
-      return structuredClone(INITIAL_REGIONS);
+    function cloneInitialData() {
+      return JSON.parse(JSON.stringify(INITIAL_REGIONS));
     }
 
-    function saveLocalState() {
+    function loadRegionData() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        alert('브라우저 저장 공간이 가득 찼습니다. 사진 용량을 줄이거나 일부를 지워 주세요.');
+        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        if (!raw) return cloneInitialData();
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.gimcheon && parsed.suncheon) {
+          return parsed;
+        }
+      } catch (err) {
+        console.warn('로컬 데이터 불러오기 실패:', err);
+      }
+      return cloneInitialData();
+    }
+
+    function saveRegionData() {
+      try {
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.regions));
+      } catch (err) {
+        console.warn('로컬 저장 용량 초과 또는 오류:', err);
       }
     }
 
     function loadCloudConfig() {
+      const fallbackUrl = (DEFAULT_SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
+      const fallbackKey = (DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
       try {
-        const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
+        const raw = localStorage.getItem(STORAGE_CLOUD_KEY);
+        if (!raw) return { url: fallbackUrl, anonKey: fallbackKey };
+        const parsed = JSON.parse(raw);
+        return {
+          url: (parsed.url || fallbackUrl || '').trim().replace(/\/+$/, ''),
+          anonKey: (parsed.anonKey || fallbackKey || '').trim()
+        };
+      } catch {
+        return { url: fallbackUrl, anonKey: fallbackKey };
       }
     }
 
     function saveCloudConfig(cfg) {
-      cloudConfig = cfg;
-      if (cfg) {
-        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
-      } else {
-        localStorage.removeItem(CLOUD_CONFIG_KEY);
-      }
-      updateCloudIndicator();
+      localStorage.setItem(
+        STORAGE_CLOUD_KEY,
+        JSON.stringify({
+          url: (cfg.url || '').trim().replace(/\/+$/, ''),
+          anonKey: (cfg.anonKey || '').trim()
+        })
+      );
     }
 
-    function updateCloudIndicator() {
-      const dot = document.getElementById('cloudDot');
-      const text = document.getElementById('cloudStatusText');
-      if (cloudConfig && cloudConfig.url && cloudConfig.key) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        text.textContent = 'Supabase 연동됨';
+    const state = {
+      regions: loadRegionData(),
+      cloud: loadCloudConfig(),
+      currentRegion: 'gimcheon',
+      selectedSpotId: {
+        gimcheon: 'hwangaksan',
+        suncheon: 'jogyesan'
+      },
+      activePlantId: null,
+      activePhotoSlotIndex: null
+    };
+
+    const el = {
+      landingPage: document.getElementById('landingPage'),
+      mainApp: document.getElementById('mainApp'),
+      enterBtn: document.getElementById('enterBtn'),
+      backHomeBtn: document.getElementById('backHomeBtn'),
+      tabGimcheon: document.getElementById('tabGimcheon'),
+      tabSuncheon: document.getElementById('tabSuncheon'),
+      regionHeading: document.getElementById('regionHeading'),
+      regionMapSvg: document.getElementById('regionMapSvg'),
+      quickSpotChips: document.getElementById('quickSpotChips'),
+      spotTypeBadge: document.getElementById('spotTypeBadge'),
+      spotSchoolBadge: document.getElementById('spotSchoolBadge'),
+      spotTitle: document.getElementById('spotTitle'),
+      spotDescription: document.getElementById('spotDescription'),
+      plantCount: document.getElementById('plantCount'),
+      plantListGrid: document.getElementById('plantListGrid'),
+      addPlantBtn: document.getElementById('addPlantBtn'),
+
+      plantModal: document.getElementById('plantModal'),
+      closePlantModalBtn: document.getElementById('closePlantModalBtn'),
+      modalPlantBadgeArt: document.getElementById('modalPlantBadgeArt'),
+      modalSpotName: document.getElementById('modalSpotName'),
+      modalPlantName: document.getElementById('modalPlantName'),
+      photoSlotsGrid: document.getElementById('photoSlotsGrid'),
+      photoUploadStatus: document.getElementById('photoUploadStatus'),
+      modalPlantDescText: document.getElementById('modalPlantDescText'),
+      toggleEditDescBtn: document.getElementById('toggleEditDescBtn'),
+      descEditorBox: document.getElementById('descEditorBox'),
+      descTextarea: document.getElementById('descTextarea'),
+      cancelDescBtn: document.getElementById('cancelDescBtn'),
+      saveDescBtn: document.getElementById('saveDescBtn'),
+      noteForm: document.getElementById('noteForm'),
+      nicknameInput: document.getElementById('nicknameInput'),
+      feelingInput: document.getElementById('feelingInput'),
+      notesList: document.getElementById('notesList'),
+
+      addPlantModal: document.getElementById('addPlantModal'),
+      closeAddPlantBtn: document.getElementById('closeAddPlantBtn'),
+      cancelAddPlantBtn: document.getElementById('cancelAddPlantBtn'),
+      addPlantForm: document.getElementById('addPlantForm'),
+      newPlantName: document.getElementById('newPlantName'),
+      newPlantDesc: document.getElementById('newPlantDesc'),
+
+      openCloudModalBtn: document.getElementById('openCloudModalBtn'),
+      cloudDot: document.getElementById('cloudDot'),
+      cloudStatusText: document.getElementById('cloudStatusText'),
+      cloudModal: document.getElementById('cloudModal'),
+      closeCloudModalBtn: document.getElementById('closeCloudModalBtn'),
+      supabaseUrlInput: document.getElementById('supabaseUrlInput'),
+      supabaseKeyInput: document.getElementById('supabaseKeyInput'),
+      testAndSaveCloudBtn: document.getElementById('testAndSaveCloudBtn'),
+      disconnectCloudBtn: document.getElementById('disconnectCloudBtn'),
+
+      photoFileInput: document.getElementById('photoFileInput')
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function hasSupabase() {
+      return Boolean(state.cloud.url && state.cloud.anonKey);
+    }
+
+    function updateCloudBadge(status = 'idle') {
+      if (!hasSupabase()) {
+        el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        el.cloudStatusText.textContent = '로컬 저장 중 (키 미입력)';
+        return;
+      }
+      if (status === 'syncing') {
+        el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse';
+        el.cloudStatusText.textContent = 'Supabase 동기화 중...';
+      } else if (status === 'error') {
+        el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        el.cloudStatusText.textContent = 'Supabase 연결 확인 필요';
       } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-        text.textContent = '로컬 저장 중';
+        el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        el.cloudStatusText.textContent = 'Supabase 연동됨';
       }
     }
 
-    // Supabase REST 동기화 헬퍼
-    async function syncPlantToSupabase(regionId, plant) {
-      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key) return;
-      const baseUrl = cloudConfig.url.replace(/\/+$/, '');
-      const endpoint = `${baseUrl}/rest/v1/plant_wiki_entries`;
-
-      const uploadedPhotos = [];
-      for (let i = 0; i < 4; i++) {
-        const photoVal = plant.photos[i] || null;
-        if (photoVal && photoVal.startsWith('data:image/')) {
-          try {
-            const blob = await (await fetch(photoVal)).blob();
-            const ext = blob.type.includes('png') ? 'png' : 'jpg';
-            const filePath = `${regionId}/${plant.id}_slot${i}_${Date.now()}.${ext}`;
-            const uploadRes = await fetch(`${baseUrl}/storage/v1/object/plant-photos/${filePath}`, {
-              method: 'POST',
-              headers: {
-                apikey: cloudConfig.key,
-                Authorization: `Bearer ${cloudConfig.key}`,
-                'Content-Type': blob.type || 'image/jpeg',
-                'x-upsert': 'true'
-              },
-              body: blob
-            });
-            if (uploadRes.ok) {
-              const publicUrl = `${baseUrl}/storage/v1/object/public/plant-photos/${filePath}`;
-              uploadedPhotos.push(publicUrl);
-              continue;
-            }
-          } catch (err) {
-            console.warn('사진 스토리지 업로드 실패, 로컬 데이터 유지:', err);
-          }
-        }
-        uploadedPhotos.push(photoVal);
-      }
-      plant.photos = uploadedPhotos;
-      saveLocalState();
-
-      await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          apikey: cloudConfig.key,
-          Authorization: `Bearer ${cloudConfig.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({
+    async function syncPlantToSupabase(regionKey, plant) {
+      if (!hasSupabase()) return false;
+      updateCloudBadge('syncing');
+      try {
+        const endpoint = `${state.cloud.url}/rest/v1/plant_wiki_entries`;
+        const payload = {
           id: plant.id,
-          region: regionId,
+          region: regionKey,
           spot_id: plant.spotId,
           plant_name: plant.name,
           description: plant.description || '',
-          photos: plant.photos,
-          notes: plant.notes || [],
+          photos: Array.isArray(plant.photos) ? plant.photos : [null, null, null, null],
+          notes: Array.isArray(plant.notes) ? plant.notes : [],
           updated_at: new Date().toISOString()
-        })
-      });
-    }
-
-    async function pullFromSupabase() {
-      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key) return;
-      const baseUrl = cloudConfig.url.replace(/\/+$/, '');
-      const res = await fetch(`${baseUrl}/rest/v1/plant_wiki_entries?select=*`, {
-        headers: {
-          apikey: cloudConfig.key,
-          Authorization: `Bearer ${cloudConfig.key}`
-        }
-      });
-      if (!res.ok) throw new Error('Supabase 데이터를 불러오지 못했습니다.');
-      const rows = await res.json();
-      if (!Array.isArray(rows)) return;
-
-      rows.forEach((row) => {
-        const reg = state[row.region];
-        if (!reg) return;
-        const idx = reg.plants.findIndex((p) => p.id === row.id);
-        const mapped = {
-          id: row.id,
-          spotId: row.spot_id,
-          name: row.plant_name,
-          description: row.description || '',
-          photos: Array.isArray(row.photos) ? [...row.photos, null, null, null, null].slice(0, 4) : [null, null, null, null],
-          notes: Array.isArray(row.notes) ? row.notes : []
         };
-        if (idx >= 0) {
-          reg.plants[idx] = mapped;
-        } else {
-          reg.plants.push(mapped);
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            apikey: state.cloud.anonKey,
+            Authorization: `Bearer ${state.cloud.anonKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`DB HTTP ${res.status}: ${errText}`);
         }
+        updateCloudBadge('ok');
+        return true;
+      } catch (err) {
+        console.error('Supabase DB 저장 오류:', err);
+        updateCloudBadge('error');
+        return false;
+      }
+    }
+
+    async function uploadPhotoBlobToSupabaseStorage(blob, plantId, slotIndex) {
+      if (!hasSupabase()) return null;
+      const objectPath = `${plantId}/slot-${slotIndex}-${Date.now()}.jpg`;
+      const uploadUrl = `${state.cloud.url}/storage/v1/object/plant-photos/${objectPath}`;
+
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          apikey: state.cloud.anonKey,
+          Authorization: `Bearer ${state.cloud.anonKey}`,
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'true'
+        },
+        body: blob
       });
-      saveLocalState();
-    }
 
-    // 페이지 전환
-    document.getElementById('enterBtn').addEventListener('click', () => {
-      document.getElementById('landingPage').classList.add('hidden');
-      const mainApp = document.getElementById('mainApp');
-      mainApp.classList.remove('hidden');
-      mainApp.classList.add('flex');
-      renderAll();
-      if (cloudConfig && cloudConfig.url && cloudConfig.key) {
-        pullFromSupabase().then(renderAll).catch(() => {});
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Storage HTTP ${res.status}: ${errText}`);
       }
-    });
+      return `${state.cloud.url}/storage/v1/object/public/plant-photos/${objectPath}`;
+    }
 
-    document.getElementById('backHomeBtn').addEventListener('click', () => {
-      document.getElementById('mainApp').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('flex');
-      document.getElementById('landingPage').classList.remove('hidden');
-    });
+    async function fetchAllFromSupabase() {
+      if (!hasSupabase()) return false;
+      updateCloudBadge('syncing');
+      try {
+        const endpoint = `${state.cloud.url}/rest/v1/plant_wiki_entries?select=*`;
+        const res = await fetch(endpoint, {
+          headers: {
+            apikey: state.cloud.anonKey,
+            Authorization: `Bearer ${state.cloud.anonKey}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          rows.forEach((row) => {
+            const reg = state.regions[row.region];
+            if (!reg) return;
+            const existing = reg.plants.find((p) => p.id === row.id);
+            const normalizedPhotos = Array.isArray(row.photos)
+              ? [0, 1, 2, 3].map((i) => row.photos[i] || null)
+              : [null, null, null, null];
+            const normalizedNotes = Array.isArray(row.notes) ? row.notes : [];
 
-    // 김천 / 순천 탭 전환
-    document.getElementById('tabGimcheon').addEventListener('click', () => {
-      currentRegionId = 'gimcheon';
-      updateRegionTabs();
-      renderAll();
-    });
-
-    document.getElementById('tabSuncheon').addEventListener('click', () => {
-      currentRegionId = 'suncheon';
-      updateRegionTabs();
-      renderAll();
-    });
-
-    function updateRegionTabs() {
-      const gcBtn = document.getElementById('tabGimcheon');
-      const scBtn = document.getElementById('tabSuncheon');
-      if (currentRegionId === 'gimcheon') {
-        gcBtn.className =
-          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-600 text-white shadow';
-        scBtn.className =
-          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
-      } else {
-        scBtn.className =
-          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-teal-600 text-white shadow';
-        gcBtn.className =
-          'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
+            if (existing) {
+              existing.name = row.plant_name || existing.name;
+              existing.spotId = row.spot_id || existing.spotId;
+              existing.description = row.description ?? existing.description;
+              existing.photos = normalizedPhotos;
+              existing.notes = normalizedNotes;
+            } else {
+              reg.plants.push({
+                id: row.id,
+                spotId: row.spot_id,
+                name: row.plant_name,
+                description: row.description || '',
+                photos: normalizedPhotos,
+                notes: normalizedNotes
+              });
+            }
+          });
+          saveRegionData();
+        }
+        updateCloudBadge('ok');
+        return true;
+      } catch (err) {
+        console.error('Supabase 불러오기 실패:', err);
+        updateCloudBadge('error');
+        return false;
       }
     }
 
-    function getSpotColor(type) {
-      if (type === '강·하천') return '#0284c7';
-      if (type === '갯벌·습지') return '#d97706';
-      return '#15803d';
+    function getCurrentRegion() {
+      return state.regions[state.currentRegion];
     }
 
-    function getSpotIcon(type) {
-      if (type === '강·하천') return '💧';
-      if (type === '갯벌·습지') return '🌾';
-      return '⛰️';
+    function getCurrentSpot() {
+      const reg = getCurrentRegion();
+      const spotId = state.selectedSpotId[state.currentRegion];
+      return reg.spots.find((s) => s.id === spotId) || reg.spots[0];
     }
 
-    // 지역 약도 렌더링 (요청하신 불필요 문구 제거)
-    function renderMap() {
-      const region = state[currentRegionId];
-      const activeSpotId = currentSpotId[currentRegionId];
-      document.getElementById('regionHeading').textContent = region.heading;
+    function getSpotTheme(type) {
+      if (type === '강·하천') {
+        return {
+          fill: '#0284c7',
+          badgeClass: 'bg-sky-100 text-sky-800',
+          chipActive: 'bg-sky-600 text-white border-sky-600',
+          chipIdle: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
+        };
+      }
+      if (type === '갯벌·습지') {
+        return {
+          fill: '#d97706',
+          badgeClass: 'bg-amber-100 text-amber-800',
+          chipActive: 'bg-amber-600 text-white border-amber-600',
+          chipIdle: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+        };
+      }
+      return {
+        fill: '#059669',
+        badgeClass: 'bg-emerald-100 text-emerald-800',
+        chipActive: 'bg-emerald-600 text-white border-emerald-600',
+        chipIdle: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+      };
+    }
 
-      const svg = document.getElementById('regionMapSvg');
-      let bgLayer = '';
+    function renderRegionMap() {
+      const reg = getCurrentRegion();
+      const currentSpot = getCurrentSpot();
+      el.regionHeading.textContent = reg.heading;
 
-      if (currentRegionId === 'gimcheon') {
-        bgLayer = `
-          <rect x="0" y="0" width="760" height="640" fill="#eef5f0" />
-          <path d="M85,120 Q250,90 420,130 T685,150 L685,540 Q490,585 280,550 T85,500 Z" fill="#e2efe6" stroke="#cbd5e1" stroke-width="2" />
-          <path d="M120,250 Q260,290 390,350 T620,470" fill="none" stroke="#7dd3fc" stroke-width="14" stroke-linecap="round" opacity="0.7" />
-          <text x="64" y="64" class="map-sublabel" font-size="16">경상북도 김천시 권역</text>
+      const isGimcheon = state.currentRegion === 'gimcheon';
+
+      const terrainLayer = isGimcheon
+        ? `
+          <path d="M70 110 Q230 65 390 110 T690 120 L690 540 Q510 585 350 545 T70 530 Z" fill="#eef6f0" stroke="#cbd5e1" stroke-width="2.5" />
+          <path d="M105 230 Q170 155 240 230 Z" fill="#bbf7d0" opacity="0.7" />
+          <path d="M475 170 Q545 95 615 170 Z" fill="#bbf7d0" opacity="0.7" />
+          <path d="M455 490 Q525 415 595 490 Z" fill="#bbf7d0" opacity="0.7" />
+          <path d="M130 510 Q195 435 260 510 Z" fill="#bbf7d0" opacity="0.7" />
+
+          <path d="M620 265 Q510 300 410 335 T140 390" fill="none" stroke="#7dd3fc" stroke-width="14" stroke-linecap="round" opacity="0.65" />
+          <path d="M620 265 Q510 300 410 335 T140 390" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.75" />
+          <text x="275" y="378" class="map-sublabel" font-size="14">감천 물길</text>
+          <text x="380" y="92" class="map-sublabel" font-size="15" text-anchor="middle">경북 김천 지역 약도</text>
+        `
+        : `
+          <path d="M70 105 Q250 65 440 105 T690 115 L690 555 Q500 595 320 555 T70 540 Z" fill="#eef6f0" stroke="#cbd5e1" stroke-width="2.5" />
+          <path d="M135 225 Q205 145 275 225 Z" fill="#bbf7d0" opacity="0.75" />
+          <path d="M475 180 Q545 105 615 180 Z" fill="#bbf7d0" opacity="0.75" />
+
+          <path d="M360 140 Q395 225 430 300 T515 455" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity="0.65" />
+          <path d="M360 140 Q395 225 430 300 T515 455" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.75" />
+          <text x="320" y="295" class="map-sublabel" font-size="14">동천</text>
+
+          <ellipse cx="525" cy="500" rx="115" ry="56" fill="#fde68a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5" opacity="0.85" />
+          <text x="380" y="92" class="map-sublabel" font-size="15" text-anchor="middle">전남 순천 지역 약도</text>
         `;
-      } else {
-        bgLayer = `
-          <rect x="0" y="0" width="760" height="640" fill="#f1f6f4" />
-          <path d="M90,105 Q320,75 560,115 Q680,145 675,320 Q665,450 540,515 L120,515 Z" fill="#e3efe8" stroke="#cbd5e1" stroke-width="2" />
-          <path d="M405,195 Q425,255 430,300 Q435,380 465,455" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity="0.75" />
-          <ellipse cx="475" cy="535" rx="155" ry="62" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5" opacity="0.65" />
-          <text x="64" y="64" class="map-sublabel" font-size="16">전라남도 순천시 권역</text>
-        `;
-      }
 
-      const spotsMarkup = region.spots
+      const spotsMarkup = reg.spots
         .map((spot) => {
-          const isSelected = spot.id === activeSpotId;
-          const color = getSpotColor(spot.type);
+          const isSelected = spot.id === currentSpot.id;
+          const theme = getSpotTheme(spot.type);
+          const count = reg.plants.filter((p) => p.spotId === spot.id).length;
+
           return `
-            <g class="spot-group" data-spot-id="${spot.id}">
+            <g class="spot-group" data-spot-id="${escapeHtml(spot.id)}" tabindex="0" role="button" aria-label="${escapeHtml(spot.name)} 선택">
+              ${
+                isSelected
+                  ? `<circle cx="${spot.x}" cy="${spot.y}" r="34" fill="${theme.fill}" opacity="0.18" />`
+                  : ''
+              }
               <circle
                 class="spot-ring"
                 cx="${spot.x}"
                 cy="${spot.y}"
-                r="${isSelected ? 28 : 22}"
-                fill="${color}"
-                fill-opacity="${isSelected ? '0.24' : '0.12'}"
-                stroke="${color}"
-                stroke-width="${isSelected ? '3' : '2'}"
-                opacity="${isSelected ? '1' : '0.75'}"
-              />
-              <circle
-                cx="${spot.x}"
-                cy="${spot.y}"
-                r="14"
-                fill="${color}"
+                r="${isSelected ? 24 : 20}"
+                fill="${theme.fill}"
                 stroke="#ffffff"
-                stroke-width="3"
+                stroke-width="${isSelected ? 4 : 2.5}"
+                opacity="${isSelected ? 1 : 0.9}"
               />
               <text
                 x="${spot.x}"
                 y="${spot.y + 5}"
                 text-anchor="middle"
-                font-size="13"
                 fill="#ffffff"
-                style="user-select:none; pointer-events:none;"
-              >${getSpotIcon(spot.type)}</text>
+                font-size="13"
+                font-weight="900"
+                style="pointer-events:none; user-select:none;"
+              >${count}</text>
               <text
                 x="${spot.x}"
-                y="${spot.y - 24}"
+                y="${spot.y - 28}"
                 text-anchor="middle"
                 class="map-label"
-                font-size="17"
+                font-size="${isSelected ? 18 : 16}"
               >${escapeHtml(spot.name)}</text>
             </g>
           `;
         })
         .join('');
 
-      svg.innerHTML = bgLayer + spotsMarkup;
+      el.regionMapSvg.innerHTML = terrainLayer + spotsMarkup;
 
-      svg.querySelectorAll('.spot-group').forEach((el) => {
-        el.addEventListener('click', () => {
-          currentSpotId[currentRegionId] = el.getAttribute('data-spot-id');
-          renderAll();
+      el.regionMapSvg.querySelectorAll('.spot-group').forEach((node) => {
+        const spotId = node.getAttribute('data-spot-id');
+        node.addEventListener('click', () => selectSpot(spotId));
+        node.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectSpot(spotId);
+          }
         });
       });
 
-      // 빠른 장소 선택 칩
-      const chipsContainer = document.getElementById('quickSpotChips');
-      chipsContainer.innerHTML = region.spots
+      el.quickSpotChips.innerHTML = reg.spots
         .map((spot) => {
-          const active = spot.id === activeSpotId;
+          const active = spot.id === currentSpot.id;
+          const theme = getSpotTheme(spot.type);
           return `
             <button
               type="button"
-              data-spot-id="${spot.id}"
-              class="quick-spot-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
-                active
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              data-chip-spot="${escapeHtml(spot.id)}"
+              class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                active ? theme.chipActive : theme.chipIdle
               }"
             >
-              ${getSpotIcon(spot.type)} ${escapeHtml(spot.name)}
+              ${escapeHtml(spot.name)} (${escapeHtml(spot.type)})
             </button>
           `;
         })
         .join('');
 
-      chipsContainer.querySelectorAll('.quick-spot-btn').forEach((btn) => {
+      el.quickSpotChips.querySelectorAll('[data-chip-spot]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          currentSpotId[currentRegionId] = btn.getAttribute('data-spot-id');
-          renderAll();
+          selectSpot(btn.getAttribute('data-chip-spot'));
         });
       });
     }
 
-    // 선택된 장소 및 식물 목록 렌더링
-    function renderSpotPanel() {
-      const region = state[currentRegionId];
-      const spot = region.spots.find((s) => s.id === currentSpotId[currentRegionId]) || region.spots[0];
-      currentSpotId[currentRegionId] = spot.id;
+    function renderSpotDetailsAndPlants() {
+      const reg = getCurrentRegion();
+      const spot = getCurrentSpot();
+      const theme = getSpotTheme(spot.type);
+      const spotPlants = reg.plants.filter((p) => p.spotId === spot.id);
 
-      document.getElementById('spotTypeBadge').textContent = spot.type;
-      document.getElementById('spotSchoolBadge').textContent = `${region.school} · ${region.name}`;
-      document.getElementById('spotTitle').textContent = spot.name;
-      document.getElementById('spotDescription').textContent = spot.description;
+      el.spotTypeBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-black ${theme.badgeClass}`;
+      el.spotTypeBadge.textContent = spot.type;
+      el.spotSchoolBadge.textContent = `${reg.school} 조사 구역`;
+      el.spotTitle.textContent = spot.name;
+      el.spotDescription.textContent = spot.description;
+      el.plantCount.textContent = spotPlants.length;
 
-      const plants = region.plants.filter((p) => p.spotId === spot.id);
-      document.getElementById('plantCount').textContent = plants.length;
-
-      const grid = document.getElementById('plantListGrid');
-      if (plants.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full text-center py-8 text-slate-500 text-sm bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-            아직 등록된 식물이 없어요. '+ 우리 반 식물 추가'를 눌러 첫 식물을 올려 보세요!
+      if (spotPlants.length === 0) {
+        el.plantListGrid.innerHTML = `
+          <div class="col-span-full text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">
+            아직 등록된 식물이 없어요. 위의 <strong>+ 우리 반 식물 추가</strong> 버튼으로 첫 식물을 올려 보세요!
           </div>
         `;
         return;
       }
 
-      grid.innerHTML = plants
+      el.plantListGrid.innerHTML = spotPlants
         .map((plant) => {
-          const photoCount = (plant.photos || []).filter(Boolean).length;
-          const noteCount = (plant.notes || []).length;
-          const firstPhoto = (plant.photos || []).find(Boolean);
+          const photos = Array.isArray(plant.photos) ? plant.photos : [null, null, null, null];
+          const photoCount = photos.filter(Boolean).length;
+          const noteCount = Array.isArray(plant.notes) ? plant.notes.length : 0;
+          const firstPhoto = photos.find(Boolean);
+
+          const thumbHtml = firstPhoto
+            ? `<img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(plant.name)}" class="w-full h-full object-cover" />`
+            : getPlantIllustrationSvg(plant.name);
+
           return `
             <button
               type="button"
-              data-plant-id="${plant.id}"
-              class="plant-card text-left bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 transition flex items-start gap-3.5 cursor-pointer"
+              data-plant-id="${escapeHtml(plant.id)}"
+              class="text-left bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl p-3.5 flex items-center gap-3.5 transition shadow-2xs cursor-pointer"
             >
-              <div class="w-16 h-16 rounded-xl bg-white border border-slate-200 shrink-0 overflow-hidden flex items-center justify-center">
-                ${
-                  firstPhoto
-                    ? `<img src="${firstPhoto}" alt="${escapeHtml(plant.name)}" class="w-full h-full object-cover" />`
-                    : getPlantIllustrationSvg(plant.name)
-                }
+              <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200 overflow-hidden shrink-0">
+                ${thumbHtml}
               </div>
               <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-2">
-                  <h5 class="font-black text-slate-900 text-base truncate">${escapeHtml(plant.name)}</h5>
-                  <span class="text-xs font-bold text-emerald-700 shrink-0">사진 ${photoCount}/4</span>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-600 line-clamp-2 mt-1">
-                  ${escapeHtml(plant.description || '설명을 적어 보세요.')}
-                </p>
-                <div class="mt-2 text-xs text-slate-500 font-medium">
-                  느낌 ${noteCount}개
+                <div class="font-black text-base text-slate-900 truncate">${escapeHtml(plant.name)}</div>
+                <p class="text-xs text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(plant.description || '설명을 채워 주세요.')}</p>
+                <div class="flex items-center gap-2 mt-2 text-[11px] font-bold">
+                  <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                    사진 ${photoCount}/4
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800">
+                    느낌 ${noteCount}개
+                  </span>
                 </div>
               </div>
             </button>
@@ -1269,144 +1363,146 @@ with check (bucket_id = 'plant-photos');</pre>
         })
         .join('');
 
-      grid.querySelectorAll('.plant-card').forEach((card) => {
+      el.plantListGrid.querySelectorAll('[data-plant-id]').forEach((card) => {
         card.addEventListener('click', () => {
           openPlantModal(card.getAttribute('data-plant-id'));
         });
       });
     }
 
-    function renderAll() {
-      renderMap();
-      renderSpotPanel();
-      updateCloudIndicator();
+    function selectSpot(spotId) {
+      state.selectedSpotId[state.currentRegion] = spotId;
+      renderRegionMap();
+      renderSpotDetailsAndPlants();
     }
 
-    // 식물 상세 위키 모달
-    function findPlantById(plantId) {
-      for (const regId of Object.keys(state)) {
-        const found = state[regId].plants.find((p) => p.id === plantId);
-        if (found) {
-          const spot = state[regId].spots.find((s) => s.id === found.spotId);
-          return { regionId: regId, plant: found, spot };
-        }
-      }
-      return null;
+    function switchRegion(regionKey) {
+      state.currentRegion = regionKey;
+      const isGc = regionKey === 'gimcheon';
+
+      el.tabGimcheon.className = isGc
+        ? 'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-600 text-white shadow'
+        : 'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
+
+      el.tabSuncheon.className = !isGc
+        ? 'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-600 text-white shadow'
+        : 'py-3 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer text-slate-700 hover:bg-slate-100';
+
+      renderRegionMap();
+      renderSpotDetailsAndPlants();
+    }
+
+    function findActivePlant() {
+      const reg = getCurrentRegion();
+      return reg.plants.find((p) => p.id === state.activePlantId) || null;
     }
 
     function openPlantModal(plantId) {
-      activePlantId = plantId;
-      const info = findPlantById(plantId);
-      if (!info) return;
+      state.activePlantId = plantId;
+      const plant = findActivePlant();
+      const spot = getCurrentSpot();
+      if (!plant) return;
 
-      document.getElementById('modalPlantBadgeArt').innerHTML = getPlantIllustrationSvg(info.plant.name);
-      document.getElementById('modalSpotName').textContent = `${state[info.regionId].name} · ${info.spot ? info.spot.name : ''}`;
-      document.getElementById('modalPlantName').textContent = info.plant.name;
-      document.getElementById('modalPlantDescText').textContent = info.plant.description || '아직 설명이 없습니다.';
-      document.getElementById('descTextarea').value = info.plant.description || '';
-      document.getElementById('descEditorBox').classList.add('hidden');
+      el.modalSpotName.textContent = `${getCurrentRegion().name} · ${spot.name}`;
+      el.modalPlantName.textContent = plant.name;
+      el.modalPlantBadgeArt.innerHTML = getPlantIllustrationSvg(plant.name);
+      el.modalPlantDescText.textContent = plant.description || '아직 설명이 없어요.';
+      el.descTextarea.value = plant.description || '';
+      el.descEditorBox.classList.add('hidden');
+      el.photoUploadStatus.textContent = '칸을 눌러 사진을 넣어 보세요';
 
-      renderPhotoSlots(info.plant);
-      renderNotes(info.plant);
+      renderPhotoSlots(plant);
+      renderNotesList(plant);
 
-      document.getElementById('plantModal').classList.remove('hidden');
+      el.plantModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closePlantModal() {
+      state.activePlantId = null;
+      state.activePhotoSlotIndex = null;
+      el.plantModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      renderSpotDetailsAndPlants();
+      renderRegionMap();
     }
 
     function renderPhotoSlots(plant) {
-      const grid = document.getElementById('photoSlotsGrid');
-      const photos = Array.isArray(plant.photos) ? plant.photos : [null, null, null, null];
+      if (!Array.isArray(plant.photos)) {
+        plant.photos = [null, null, null, null];
+      }
 
-      grid.innerHTML = [0, 1, 2, 3]
+      el.photoSlotsGrid.innerHTML = [0, 1, 2, 3]
         .map((idx) => {
-          const src = photos[idx];
+          const src = plant.photos[idx];
+          if (src) {
+            return `
+              <div class="relative aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 group">
+                <img src="${escapeHtml(src)}" alt="${escapeHtml(plant.name)} 사진 ${idx + 1}" class="w-full h-full object-cover" />
+                <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between gap-1">
+                  <button
+                    type="button"
+                    data-replace-slot="${idx}"
+                    class="px-2.5 py-1 rounded-lg bg-white/95 text-slate-900 text-xs font-bold cursor-pointer"
+                  >
+                    사진 ${idx + 1} 바꾸기
+                  </button>
+                  <button
+                    type="button"
+                    data-remove-slot="${idx}"
+                    class="px-2 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    삭제
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
           return `
-            <div class="relative rounded-2xl border-2 ${
-              src ? 'border-emerald-200 bg-slate-100' : 'border-dashed border-slate-300 bg-slate-50'
-            } aspect-4/3 overflow-hidden flex flex-col items-center justify-center group">
-              ${
-                src
-                  ? `
-                    <img src="${src}" alt="${escapeHtml(plant.name)} 사진 ${idx + 1}" class="w-full h-full object-cover" />
-                    <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between">
-                      <span class="text-white text-xs font-bold">사진 ${idx + 1}</span>
-                      <div class="flex gap-1">
-                        <button
-                          type="button"
-                          data-slot="${idx}"
-                          class="replace-photo-btn px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-900 text-[11px] font-bold cursor-pointer"
-                        >
-                          바꾸기
-                        </button>
-                        <button
-                          type="button"
-                          data-slot="${idx}"
-                          class="remove-photo-btn px-2 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    </div>
-                  `
-                  : `
-                    <button
-                      type="button"
-                      data-slot="${idx}"
-                      class="add-photo-btn w-full h-full flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50/60 transition cursor-pointer p-3"
-                    >
-                      <span class="text-2xl">＋</span>
-                      <span class="text-xs sm:text-sm font-bold">사진 ${idx + 1} 넣기</span>
-                    </button>
-                  `
-              }
-            </div>
+            <button
+              type="button"
+              data-add-slot="${idx}"
+              class="aspect-[4/3] rounded-2xl border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50 flex flex-col items-center justify-center gap-1.5 text-emerald-800 transition cursor-pointer"
+            >
+              <span class="text-2xl">＋</span>
+              <span class="text-xs sm:text-sm font-black">사진 ${idx + 1} 추가</span>
+              <span class="text-[11px] text-slate-500">잎·꽃·열매·자라는 모습</span>
+            </button>
           `;
         })
         .join('');
 
-      grid.querySelectorAll('.add-photo-btn, .replace-photo-btn').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          activePhotoSlotIndex = Number(btn.getAttribute('data-slot'));
-          document.getElementById('photoFileInput').value = '';
-          document.getElementById('photoFileInput').click();
+      el.photoSlotsGrid.querySelectorAll('[data-add-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activePhotoSlotIndex = Number(btn.getAttribute('data-add-slot'));
+          el.photoFileInput.value = '';
+          el.photoFileInput.click();
         });
       });
 
-      grid.querySelectorAll('.remove-photo-btn').forEach((btn) => {
-        btn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const slotIdx = Number(btn.getAttribute('data-slot'));
-          const info = findPlantById(activePlantId);
-          if (!info) return;
-          info.plant.photos[slotIdx] = null;
-          saveLocalState();
-          renderPhotoSlots(info.plant);
-          renderSpotPanel();
-          await syncPlantToSupabase(info.regionId, info.plant);
+      el.photoSlotsGrid.querySelectorAll('[data-replace-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activePhotoSlotIndex = Number(btn.getAttribute('data-replace-slot'));
+          el.photoFileInput.value = '';
+          el.photoFileInput.click();
+        });
+      });
+
+      el.photoSlotsGrid.querySelectorAll('[data-remove-slot]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const slotIdx = Number(btn.getAttribute('data-remove-slot'));
+          const activePlant = findActivePlant();
+          if (!activePlant) return;
+          activePlant.photos[slotIdx] = null;
+          saveRegionData();
+          renderPhotoSlots(activePlant);
+          await syncPlantToSupabase(state.currentRegion, activePlant);
         });
       });
     }
 
-    // 사진 선택 시 자동 리사이징 후 4칸 중 한 곳에 저장
-    document.getElementById('photoFileInput').addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file || activePlantId === null) return;
-
-      const compressedDataUrl = await compressImageFile(file, 900, 0.78);
-      const info = findPlantById(activePlantId);
-      if (!info) return;
-
-      if (!Array.isArray(info.plant.photos)) {
-        info.plant.photos = [null, null, null, null];
-      }
-      info.plant.photos[activePhotoSlotIndex] = compressedDataUrl;
-      saveLocalState();
-      renderPhotoSlots(info.plant);
-      renderSpotPanel();
-      await syncPlantToSupabase(info.regionId, info.plant);
-    });
-
-    function compressImageFile(file, maxSize, quality) {
+    function compressImageToBlobAndDataUrl(file, maxSize = 960, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1427,7 +1523,15 @@ with check (bucket_id = 'plant-photos');</pre>
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            canvas.toBlob(
+              (blob) => {
+                if (!blob) return reject(new Error('Canvas toBlob failed'));
+                resolve({ blob, dataUrl });
+              },
+              'image/jpeg',
+              quality
+            );
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -1437,161 +1541,244 @@ with check (bucket_id = 'plant-photos');</pre>
       });
     }
 
-    // 설명 수정
-    document.getElementById('toggleEditDescBtn').addEventListener('click', () => {
-      document.getElementById('descEditorBox').classList.toggle('hidden');
+    el.photoFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      const slotIdx = state.activePhotoSlotIndex;
+      const plant = findActivePlant();
+      if (!file || slotIdx === null || !plant) return;
+
+      el.photoUploadStatus.textContent = '사진 압축 및 동기화 중...';
+
+      try {
+        const { blob, dataUrl } = await compressImageToBlobAndDataUrl(file);
+        let finalUrl = dataUrl;
+        let cloudSynced = false;
+
+        if (hasSupabase()) {
+          try {
+            const uploadedUrl = await uploadPhotoBlobToSupabaseStorage(blob, plant.id, slotIdx + 1);
+            if (uploadedUrl) {
+              finalUrl = uploadedUrl;
+              cloudSynced = true;
+            }
+          } catch (storageErr) {
+            console.error('Supabase Storage 업로드 실패:', storageErr);
+            alert(
+              '사진이 Supabase Storage에 올라가지 않아 이 기기에만 임시 표시됩니다.\n' +
+                'Supabase에서 plant-photos 버킷(Public)과 정책이 설정되어 있는지 확인해 주세요.'
+            );
+          }
+        } else {
+          alert(
+            'Supabase URL과 Anon Key가 아직 입력되지 않아 이 기기에만 저장됩니다.\n' +
+              '상단 버튼을 누르거나 코드의 DEFAULT_SUPABASE_CONFIG에 키를 넣어 주세요.'
+          );
+        }
+
+        plant.photos[slotIdx] = finalUrl;
+        saveRegionData();
+        renderPhotoSlots(plant);
+
+        if (hasSupabase()) {
+          const dbOk = await syncPlantToSupabase(state.currentRegion, plant);
+          el.photoUploadStatus.textContent =
+            cloudSynced && dbOk ? 'Supabase 동기화 완료!' : '동기화 상태를 확인해 주세요';
+        } else {
+          el.photoUploadStatus.textContent = '로컬 저장 완료 (Supabase 키 미입력)';
+        }
+      } catch (err) {
+        el.photoUploadStatus.textContent = '사진 처리 실패';
+        alert('사진을 불러오는 중 문제가 생겼어요. 다른 사진으로 다시 시도해 주세요.');
+        console.error(err);
+      }
     });
 
-    document.getElementById('cancelDescBtn').addEventListener('click', () => {
-      document.getElementById('descEditorBox').classList.add('hidden');
-    });
-
-    document.getElementById('saveDescBtn').addEventListener('click', async () => {
-      const info = findPlantById(activePlantId);
-      if (!info) return;
-      const newDesc = document.getElementById('descTextarea').value.trim();
-      info.plant.description = newDesc;
-      document.getElementById('modalPlantDescText').textContent = newDesc || '아직 설명이 없습니다.';
-      document.getElementById('descEditorBox').classList.add('hidden');
-      saveLocalState();
-      renderSpotPanel();
-      await syncPlantToSupabase(info.regionId, info.plant);
-    });
-
-    // 별명 기반 관찰 느낌 등록
-    function renderNotes(plant) {
-      const list = document.getElementById('notesList');
+    function renderNotesList(plant) {
       const notes = Array.isArray(plant.notes) ? plant.notes : [];
       if (notes.length === 0) {
-        list.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-3">아직 남겨진 느낌이 없어요. 첫 번째 느낌을 적어 보세요!</p>`;
+        el.notesList.innerHTML = `
+          <p class="text-xs sm:text-sm text-slate-500 bg-slate-50 rounded-xl p-3.5 text-center">
+            아직 관찰 느낌이 없어요. 별명을 쓰고 첫 느낌을 남겨 보세요!
+          </p>
+        `;
         return;
       }
 
-      list.innerHTML = notes
+      el.notesList.innerHTML = notes
         .map(
-          (n) => `
-            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="font-black text-xs sm:text-sm text-emerald-800">${escapeHtml(n.nickname)}</span>
-                <span class="text-[11px] text-slate-400">${escapeHtml(n.time || '')}</span>
+          (note) => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                  <span>🏷️</span>
+                  <span>${escapeHtml(note.nickname || '익명별명')}</span>
+                </span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(note.time || '')}</span>
               </div>
-              <p class="text-sm text-slate-700">${escapeHtml(n.text)}</p>
+              <p class="text-sm text-slate-700 mt-1">${escapeHtml(note.text || '')}</p>
             </div>
           `
         )
         .join('');
     }
 
-    document.getElementById('noteForm').addEventListener('submit', async (e) => {
+    el.toggleEditDescBtn.addEventListener('click', () => {
+      const plant = findActivePlant();
+      if (!plant) return;
+      el.descTextarea.value = plant.description || '';
+      el.descEditorBox.classList.toggle('hidden');
+    });
+
+    el.cancelDescBtn.addEventListener('click', () => {
+      el.descEditorBox.classList.add('hidden');
+    });
+
+    el.saveDescBtn.addEventListener('click', async () => {
+      const plant = findActivePlant();
+      if (!plant) return;
+      plant.description = el.descTextarea.value.trim();
+      el.modalPlantDescText.textContent = plant.description || '아직 설명이 없어요.';
+      el.descEditorBox.classList.add('hidden');
+      saveRegionData();
+      await syncPlantToSupabase(state.currentRegion, plant);
+    });
+
+    el.noteForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const info = findPlantById(activePlantId);
-      if (!info) return;
+      const plant = findActivePlant();
+      if (!plant) return;
 
-      const nickname = document.getElementById('nicknameInput').value.trim();
-      const feeling = document.getElementById('feelingInput').value.trim();
-      if (!nickname || !feeling) return;
+      const nickname = el.nicknameInput.value.trim();
+      const text = el.feelingInput.value.trim();
+      if (!nickname || !text) return;
 
-      const schoolTag = state[info.regionId].school;
-      if (!Array.isArray(info.plant.notes)) info.plant.notes = [];
-      info.plant.notes.unshift({
+      if (!Array.isArray(plant.notes)) plant.notes = [];
+      const schoolTag = getCurrentRegion().school.replace('초등학교', '초');
+      plant.notes.unshift({
         nickname,
-        text: feeling,
-        time: schoolTag
+        text,
+        time: `${schoolTag} · 방금`
       });
 
-      document.getElementById('feelingInput').value = '';
-      saveLocalState();
-      renderNotes(info.plant);
-      renderSpotPanel();
-      await syncPlantToSupabase(info.regionId, info.plant);
+      el.feelingInput.value = '';
+      saveRegionData();
+      renderNotesList(plant);
+      await syncPlantToSupabase(state.currentRegion, plant);
     });
 
-    document.getElementById('closePlantModalBtn').addEventListener('click', () => {
-      document.getElementById('plantModal').classList.add('hidden');
-      activePlantId = null;
+    el.addPlantBtn.addEventListener('click', () => {
+      el.newPlantName.value = '';
+      el.newPlantDesc.value = '';
+      el.addPlantModal.classList.remove('hidden');
     });
 
-    // 새 식물 추가 모달
-    document.getElementById('addPlantBtn').addEventListener('click', () => {
-      document.getElementById('newPlantName').value = '';
-      document.getElementById('newPlantDesc').value = '';
-      document.getElementById('addPlantModal').classList.remove('hidden');
-    });
+    function closeAddPlantModal() {
+      el.addPlantModal.classList.add('hidden');
+    }
 
-    document.getElementById('closeAddPlantBtn').addEventListener('click', () => {
-      document.getElementById('addPlantModal').classList.add('hidden');
-    });
+    el.closeAddPlantBtn.addEventListener('click', closeAddPlantModal);
+    el.cancelAddPlantBtn.addEventListener('click', closeAddPlantModal);
 
-    document.getElementById('cancelAddPlantBtn').addEventListener('click', () => {
-      document.getElementById('addPlantModal').classList.add('hidden');
-    });
-
-    document.getElementById('addPlantForm').addEventListener('submit', async (e) => {
+    el.addPlantForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = document.getElementById('newPlantName').value.trim();
-      const description = document.getElementById('newPlantDesc').value.trim();
-      if (!name) return;
+      const name = el.newPlantName.value.trim();
+      const description = el.newPlantDesc.value.trim();
+      if (!name || !description) return;
 
-      const reg = state[currentRegionId];
+      const reg = getCurrentRegion();
+      const spot = getCurrentSpot();
       const newPlant = {
-        id: `${currentRegionId}_custom_${Date.now()}`,
-        spotId: currentSpotId[currentRegionId],
+        id: `${state.currentRegion}_${spot.id}_${Date.now()}`,
+        spotId: spot.id,
         name,
         description,
         photos: [null, null, null, null],
         notes: []
       };
+
       reg.plants.push(newPlant);
-      saveLocalState();
-      document.getElementById('addPlantModal').classList.add('hidden');
-      renderSpotPanel();
-      await syncPlantToSupabase(currentRegionId, newPlant);
+      saveRegionData();
+      closeAddPlantModal();
+      renderSpotDetailsAndPlants();
+      renderRegionMap();
+      await syncPlantToSupabase(state.currentRegion, newPlant);
     });
 
-    // Supabase 설정 모달
-    document.getElementById('openCloudModalBtn').addEventListener('click', () => {
-      document.getElementById('supabaseUrlInput').value = cloudConfig?.url || '';
-      document.getElementById('supabaseKeyInput').value = cloudConfig?.key || '';
-      document.getElementById('cloudModal').classList.remove('hidden');
+    el.openCloudModalBtn.addEventListener('click', () => {
+      el.supabaseUrlInput.value = state.cloud.url || '';
+      el.supabaseKeyInput.value = state.cloud.anonKey || '';
+      el.cloudModal.classList.remove('hidden');
     });
 
-    document.getElementById('closeCloudModalBtn').addEventListener('click', () => {
-      document.getElementById('cloudModal').classList.add('hidden');
+    el.closeCloudModalBtn.addEventListener('click', () => {
+      el.cloudModal.classList.add('hidden');
     });
 
-    document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
-      saveCloudConfig(null);
-      document.getElementById('supabaseUrlInput').value = '';
-      document.getElementById('supabaseKeyInput').value = '';
-      document.getElementById('cloudModal').classList.add('hidden');
+    el.disconnectCloudBtn.addEventListener('click', () => {
+      state.cloud = { url: '', anonKey: '' };
+      saveCloudConfig(state.cloud);
+      updateCloudBadge('idle');
+      el.cloudModal.classList.add('hidden');
     });
 
-    document.getElementById('testAndSaveCloudBtn').addEventListener('click', async () => {
-      const url = document.getElementById('supabaseUrlInput').value.trim();
-      const key = document.getElementById('supabaseKeyInput').value.trim();
-      if (!url || !key) {
-        alert('Supabase URL과 Anon Key를 모두 입력해 주세요.');
+    el.testAndSaveCloudBtn.addEventListener('click', async () => {
+      const url = el.supabaseUrlInput.value.trim().replace(/\/+$/, '');
+      const anonKey = el.supabaseKeyInput.value.trim();
+      if (!url || !anonKey) {
+        alert('Supabase Project URL과 Anon Key를 모두 입력해 주세요.');
         return;
       }
-
-      saveCloudConfig({ url, key });
-      try {
-        await pullFromSupabase();
-        renderAll();
-        alert('Supabase와 연결되었고 데이터를 불러왔습니다!');
-        document.getElementById('cloudModal').classList.add('hidden');
-      } catch (err) {
-        alert('연결 정보를 확인해 주세요. 테이블이 생성되었는지도 살펴보세요.');
+      state.cloud = { url, anonKey };
+      saveCloudConfig(state.cloud);
+      const ok = await fetchAllFromSupabase();
+      if (ok) {
+        renderSpotDetailsAndPlants();
+        renderRegionMap();
+        el.cloudModal.classList.add('hidden');
+        alert('Supabase와 연결되었어요! 두 학교의 식물 데이터가 함께 동기화됩니다.');
+      } else {
+        alert('연결을 확인하지 못했어요. URL, Anon Key, 그리고 SQL 테이블 생성 여부를 확인해 주세요.');
       }
     });
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+    el.closePlantModalBtn.addEventListener('click', closePlantModal);
+    el.plantModal.addEventListener('click', (e) => {
+      if (e.target === el.plantModal) closePlantModal();
+    });
+
+    el.enterBtn.addEventListener('click', async () => {
+      el.landingPage.classList.add('hidden');
+      el.mainApp.classList.remove('hidden');
+      el.mainApp.classList.add('flex');
+      renderRegionMap();
+      renderSpotDetailsAndPlants();
+      if (hasSupabase()) {
+        const synced = await fetchAllFromSupabase();
+        if (synced) {
+          renderRegionMap();
+          renderSpotDetailsAndPlants();
+        }
+      }
+    });
+
+    el.backHomeBtn.addEventListener('click', () => {
+      el.mainApp.classList.add('hidden');
+      el.mainApp.classList.remove('flex');
+      el.landingPage.classList.remove('hidden');
+    });
+
+    el.tabGimcheon.addEventListener('click', () => switchRegion('gimcheon'));
+    el.tabSuncheon.addEventListener('click', () => switchRegion('suncheon'));
+
+    if (hasSupabase()) {
+      fetchAllFromSupabase().then(() => {
+        if (!el.mainApp.classList.contains('hidden')) {
+          renderRegionMap();
+          renderSpotDetailsAndPlants();
+        }
+      });
+    } else {
+      updateCloudBadge('idle');
     }
   </script>
 </body>
