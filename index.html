@@ -123,7 +123,7 @@
             class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
           >
             <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-            <span id="cloudStatusText">로컬 저장 중</span>
+            <span id="cloudStatusText">구글 시트 연결 확인 중</span>
           </button>
         </div>
       </div>
@@ -393,69 +393,30 @@
     </div>
   </div>
 
-  <!-- Supabase 연동 설정 모달 -->
+  <!-- 구글 시트(Apps Script) 연동 설정 모달 -->
   <div
     id="cloudModal"
     class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
   >
     <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-black text-slate-900">Supabase 실시간 연동 설정</h3>
+        <h3 class="text-lg font-black text-slate-900">구글 시트 연동 설정</h3>
         <button id="closeCloudModalBtn" type="button" class="text-slate-500 hover:text-slate-800 font-bold cursor-pointer">✕</button>
       </div>
 
       <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-        김천다수초와 신대초가 함께 쓰는 Supabase 프로젝트 정보를 입력하면, 두 학교에서 올린 식물 사진 4장과 설명, 관찰 느낌이 실시간으로 함께 저장됩니다.
+        김천다수초와 신대초가 함께 쓰는 구글 시트(Apps Script 웹 앱 URL)가 연결되어 있습니다. 사진은 구글 드라이브에 저장되고 기록은 시트에 쌓입니다.
       </p>
 
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
-          <input
-            id="supabaseUrlInput"
-            type="url"
-            placeholder="https://xxxxxxxxxxxx.supabase.co"
-            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
-          <input
-            id="supabaseKeyInput"
-            type="password"
-            placeholder="eyJhbGciOi..."
-            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 웹 앱 URL</label>
+        <input
+          id="appsScriptUrlInput"
+          type="url"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+        />
       </div>
-
-      <details class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs text-slate-700">
-        <summary class="font-bold cursor-pointer text-slate-900">Supabase 테이블 & 버킷 생성 SQL 보기</summary>
-        <pre class="mt-2 overflow-x-auto bg-slate-900 text-emerald-200 p-3 rounded-xl text-[11px] leading-relaxed">create table if not exists public.plant_wiki_entries (
-  id text primary key,
-  region text not null,
-  spot_id text not null,
-  plant_name text not null,
-  description text default '',
-  photos jsonb default '[null,null,null,null]'::jsonb,
-  notes jsonb default '[]'::jsonb,
-  updated_at timestamptz default now()
-);
-
-alter table public.plant_wiki_entries enable row level security;
-
-create policy "allow public read write"
-on public.plant_wiki_entries
-for all using (true) with check (true);
-
-insert into storage.buckets (id, name, public)
-values ('plant-photos', 'plant-photos', true)
-on conflict (id) do nothing;
-
-create policy "allow public storage access"
-on storage.objects for all using (bucket_id = 'plant-photos')
-with check (bucket_id = 'plant-photos');</pre>
-      </details>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
         <button
@@ -465,15 +426,13 @@ with check (bucket_id = 'plant-photos');</pre>
         >
           로컬 모드로 전환
         </button>
-        <div class="flex gap-2">
-          <button
-            id="testAndSaveCloudBtn"
-            type="button"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
-          >
-            연결 및 저장
-          </button>
-        </div>
+        <button
+          id="testAndSaveCloudBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+        >
+          연결 및 불러오기
+        </button>
       </div>
     </div>
   </div>
@@ -482,14 +441,11 @@ with check (bucket_id = 'plant-photos');</pre>
   <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
 
   <script>
-    // [중요] 모든 기기에서 자동 연동하려면 아래 url과 anonKey에 본인 Supabase 값을 입력하세요.
-    const DEFAULT_SUPABASE_CONFIG = {
-      url: 'https://hnzndbbzgrlhdkbkqshn.supabase.co',
-      anonKey: 'sb_publishable_YaF4px4v2m6G593YoTyIzA_N9e_GJPi'
-    };
+    const DEFAULT_APPS_SCRIPT_URL =
+      'https://script.google.com/macros/s/AKfycbx2h50DYRmCZzPT6_q8ZZ2FT95xKliB3GHYLq7767JFg8SohYMUVRTZfr_6Jdd0tNPB/exec';
 
     const STORAGE_DATA_KEY = 'plant_map_wiki_data_v1';
-    const STORAGE_CLOUD_KEY = 'plant_map_wiki_cloud_v1';
+    const STORAGE_SCRIPT_URL_KEY = 'plant_map_wiki_apps_script_url_v1';
 
     function getPlantIllustrationSvg(plantName) {
       const name = String(plantName || '').trim();
@@ -917,35 +873,23 @@ with check (bucket_id = 'plant-photos');</pre>
       }
     }
 
-    function loadCloudConfig() {
-      const fallbackUrl = (DEFAULT_SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
-      const fallbackKey = (DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
+    function loadScriptUrl() {
       try {
-        const raw = localStorage.getItem(STORAGE_CLOUD_KEY);
-        if (!raw) return { url: fallbackUrl, anonKey: fallbackKey };
-        const parsed = JSON.parse(raw);
-        return {
-          url: (parsed.url || fallbackUrl || '').trim().replace(/\/+$/, ''),
-          anonKey: (parsed.anonKey || fallbackKey || '').trim()
-        };
+        const raw = localStorage.getItem(STORAGE_SCRIPT_URL_KEY);
+        if (raw === null) return DEFAULT_APPS_SCRIPT_URL.trim();
+        return String(raw || '').trim();
       } catch {
-        return { url: fallbackUrl, anonKey: fallbackKey };
+        return DEFAULT_APPS_SCRIPT_URL.trim();
       }
     }
 
-    function saveCloudConfig(cfg) {
-      localStorage.setItem(
-        STORAGE_CLOUD_KEY,
-        JSON.stringify({
-          url: (cfg.url || '').trim().replace(/\/+$/, ''),
-          anonKey: (cfg.anonKey || '').trim()
-        })
-      );
+    function saveScriptUrl(url) {
+      localStorage.setItem(STORAGE_SCRIPT_URL_KEY, String(url || '').trim());
     }
 
     const state = {
       regions: loadRegionData(),
-      cloud: loadCloudConfig(),
+      scriptUrl: loadScriptUrl(),
       currentRegion: 'gimcheon',
       selectedSpotId: {
         gimcheon: 'hwangaksan',
@@ -1003,8 +947,7 @@ with check (bucket_id = 'plant-photos');</pre>
       cloudStatusText: document.getElementById('cloudStatusText'),
       cloudModal: document.getElementById('cloudModal'),
       closeCloudModalBtn: document.getElementById('closeCloudModalBtn'),
-      supabaseUrlInput: document.getElementById('supabaseUrlInput'),
-      supabaseKeyInput: document.getElementById('supabaseKeyInput'),
+      appsScriptUrlInput: document.getElementById('appsScriptUrlInput'),
       testAndSaveCloudBtn: document.getElementById('testAndSaveCloudBtn'),
       disconnectCloudBtn: document.getElementById('disconnectCloudBtn'),
 
@@ -1020,33 +963,32 @@ with check (bucket_id = 'plant-photos');</pre>
         .replace(/'/g, '&#39;');
     }
 
-    function hasSupabase() {
-      return Boolean(state.cloud.url && state.cloud.anonKey);
+    function hasSheetBackend() {
+      return Boolean(state.scriptUrl && state.scriptUrl.startsWith('http'));
     }
 
     function updateCloudBadge(status = 'idle') {
-      if (!hasSupabase()) {
+      if (!hasSheetBackend()) {
         el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-        el.cloudStatusText.textContent = '로컬 저장 중 (키 미입력)';
+        el.cloudStatusText.textContent = '로컬 저장 중';
         return;
       }
       if (status === 'syncing') {
         el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse';
-        el.cloudStatusText.textContent = 'Supabase 동기화 중...';
+        el.cloudStatusText.textContent = '구글 시트 동기화 중...';
       } else if (status === 'error') {
         el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-        el.cloudStatusText.textContent = 'Supabase 연결 확인 필요';
+        el.cloudStatusText.textContent = '구글 시트 연결 확인 필요';
       } else {
         el.cloudDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        el.cloudStatusText.textContent = 'Supabase 연동됨';
+        el.cloudStatusText.textContent = '구글 시트 연동됨';
       }
     }
 
-    async function syncPlantToSupabase(regionKey, plant) {
-      if (!hasSupabase()) return false;
+    async function syncPlantToSheet(regionKey, plant) {
+      if (!hasSheetBackend()) return { ok: false };
       updateCloudBadge('syncing');
       try {
-        const endpoint = `${state.cloud.url}/rest/v1/plant_wiki_entries`;
         const payload = {
           id: plant.id,
           region: regionKey,
@@ -1057,98 +999,84 @@ with check (bucket_id = 'plant-photos');</pre>
           notes: Array.isArray(plant.notes) ? plant.notes : [],
           updated_at: new Date().toISOString()
         };
-        const res = await fetch(endpoint, {
+
+        const res = await fetch(state.scriptUrl, {
           method: 'POST',
           headers: {
-            apikey: state.cloud.anonKey,
-            Authorization: `Bearer ${state.cloud.anonKey}`,
-            'Content-Type': 'application/json',
-            Prefer: 'resolution=merge-duplicates,return=minimal'
+            'Content-Type': 'text/plain;charset=utf-8'
           },
           body: JSON.stringify(payload)
         });
+
         if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`DB HTTP ${res.status}: ${errText}`);
+          throw new Error(`HTTP ${res.status}`);
         }
-        updateCloudBadge('ok');
-        return true;
-      } catch (err) {
-        console.error('Supabase DB 저장 오류:', err);
-        updateCloudBadge('error');
-        return false;
-      }
-    }
 
-    async function uploadPhotoBlobToSupabaseStorage(blob, plantId, slotIndex) {
-      if (!hasSupabase()) return null;
-      const objectPath = `${plantId}/slot-${slotIndex}-${Date.now()}.jpg`;
-      const uploadUrl = `${state.cloud.url}/storage/v1/object/plant-photos/${objectPath}`;
+        const result = await res.json();
+        if (!result || result.ok === false) {
+          throw new Error(result && result.error ? result.error : '저장 실패');
+        }
 
-      const res = await fetch(uploadUrl, {
-        method: 'POST',
-        headers: {
-          apikey: state.cloud.anonKey,
-          Authorization: `Bearer ${state.cloud.anonKey}`,
-          'Content-Type': 'image/jpeg',
-          'x-upsert': 'true'
-        },
-        body: blob
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Storage HTTP ${res.status}: ${errText}`);
-      }
-      return `${state.cloud.url}/storage/v1/object/public/plant-photos/${objectPath}`;
-    }
-
-    async function fetchAllFromSupabase() {
-      if (!hasSupabase()) return false;
-      updateCloudBadge('syncing');
-      try {
-        const endpoint = `${state.cloud.url}/rest/v1/plant_wiki_entries?select=*`;
-        const res = await fetch(endpoint, {
-          headers: {
-            apikey: state.cloud.anonKey,
-            Authorization: `Bearer ${state.cloud.anonKey}`
-          }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          rows.forEach((row) => {
-            const reg = state.regions[row.region];
-            if (!reg) return;
-            const existing = reg.plants.find((p) => p.id === row.id);
-            const normalizedPhotos = Array.isArray(row.photos)
-              ? [0, 1, 2, 3].map((i) => row.photos[i] || null)
-              : [null, null, null, null];
-            const normalizedNotes = Array.isArray(row.notes) ? row.notes : [];
-
-            if (existing) {
-              existing.name = row.plant_name || existing.name;
-              existing.spotId = row.spot_id || existing.spotId;
-              existing.description = row.description ?? existing.description;
-              existing.photos = normalizedPhotos;
-              existing.notes = normalizedNotes;
-            } else {
-              reg.plants.push({
-                id: row.id,
-                spotId: row.spot_id,
-                name: row.plant_name,
-                description: row.description || '',
-                photos: normalizedPhotos,
-                notes: normalizedNotes
-              });
-            }
-          });
+        if (Array.isArray(result.photos)) {
+          plant.photos = [0, 1, 2, 3].map((i) => result.photos[i] || null);
           saveRegionData();
         }
+
+        updateCloudBadge('ok');
+        return result;
+      } catch (err) {
+        console.error('구글 시트 저장 오류:', err);
+        updateCloudBadge('error');
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function fetchAllFromSheet() {
+      if (!hasSheetBackend()) return false;
+      updateCloudBadge('syncing');
+      try {
+        const sep = state.scriptUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${state.scriptUrl}${sep}t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || data.ok === false || !Array.isArray(data.entries)) {
+          throw new Error('잘못된 응답 형식');
+        }
+
+        data.entries.forEach((row) => {
+          const regionKey = row.region === 'suncheon' ? 'suncheon' : 'gimcheon';
+          const reg = state.regions[regionKey];
+          if (!reg) return;
+
+          const existing = reg.plants.find((p) => p.id === row.id);
+          const normalizedPhotos = Array.isArray(row.photos)
+            ? [0, 1, 2, 3].map((i) => row.photos[i] || null)
+            : [null, null, null, null];
+          const normalizedNotes = Array.isArray(row.notes) ? row.notes : [];
+
+          if (existing) {
+            existing.name = row.plant_name || existing.name;
+            existing.spotId = row.spot_id || existing.spotId;
+            existing.description = row.description ?? existing.description;
+            existing.photos = normalizedPhotos;
+            existing.notes = normalizedNotes;
+          } else if (row.plant_name) {
+            reg.plants.push({
+              id: row.id,
+              spotId: row.spot_id,
+              name: row.plant_name,
+              description: row.description || '',
+              photos: normalizedPhotos,
+              notes: normalizedNotes
+            });
+          }
+        });
+
+        saveRegionData();
         updateCloudBadge('ok');
         return true;
       } catch (err) {
-        console.error('Supabase 불러오기 실패:', err);
+        console.error('구글 시트 불러오기 실패:', err);
         updateCloudBadge('error');
         return false;
       }
@@ -1497,12 +1425,12 @@ with check (bucket_id = 'plant-photos');</pre>
           activePlant.photos[slotIdx] = null;
           saveRegionData();
           renderPhotoSlots(activePlant);
-          await syncPlantToSupabase(state.currentRegion, activePlant);
+          await syncPlantToSheet(state.currentRegion, activePlant);
         });
       });
     }
 
-    function compressImageToBlobAndDataUrl(file, maxSize = 960, quality = 0.82) {
+    function compressImageToDataUrl(file, maxSize = 800, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1523,15 +1451,7 @@ with check (bucket_id = 'plant-photos');</pre>
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL('image/jpeg', quality);
-            canvas.toBlob(
-              (blob) => {
-                if (!blob) return reject(new Error('Canvas toBlob failed'));
-                resolve({ blob, dataUrl });
-              },
-              'image/jpeg',
-              quality
-            );
+            resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -1547,44 +1467,24 @@ with check (bucket_id = 'plant-photos');</pre>
       const plant = findActivePlant();
       if (!file || slotIdx === null || !plant) return;
 
-      el.photoUploadStatus.textContent = '사진 압축 및 동기화 중...';
+      el.photoUploadStatus.textContent = '구글 드라이브·시트에 저장 중...';
 
       try {
-        const { blob, dataUrl } = await compressImageToBlobAndDataUrl(file);
-        let finalUrl = dataUrl;
-        let cloudSynced = false;
-
-        if (hasSupabase()) {
-          try {
-            const uploadedUrl = await uploadPhotoBlobToSupabaseStorage(blob, plant.id, slotIdx + 1);
-            if (uploadedUrl) {
-              finalUrl = uploadedUrl;
-              cloudSynced = true;
-            }
-          } catch (storageErr) {
-            console.error('Supabase Storage 업로드 실패:', storageErr);
-            alert(
-              '사진이 Supabase Storage에 올라가지 않아 이 기기에만 임시 표시됩니다.\n' +
-                'Supabase에서 plant-photos 버킷(Public)과 정책이 설정되어 있는지 확인해 주세요.'
-            );
-          }
-        } else {
-          alert(
-            'Supabase URL과 Anon Key가 아직 입력되지 않아 이 기기에만 저장됩니다.\n' +
-              '상단 버튼을 누르거나 코드의 DEFAULT_SUPABASE_CONFIG에 키를 넣어 주세요.'
-          );
-        }
-
-        plant.photos[slotIdx] = finalUrl;
+        const dataUrl = await compressImageToDataUrl(file);
+        plant.photos[slotIdx] = dataUrl;
         saveRegionData();
         renderPhotoSlots(plant);
 
-        if (hasSupabase()) {
-          const dbOk = await syncPlantToSupabase(state.currentRegion, plant);
-          el.photoUploadStatus.textContent =
-            cloudSynced && dbOk ? 'Supabase 동기화 완료!' : '동기화 상태를 확인해 주세요';
+        if (hasSheetBackend()) {
+          const res = await syncPlantToSheet(state.currentRegion, plant);
+          if (res && res.ok) {
+            renderPhotoSlots(plant);
+            el.photoUploadStatus.textContent = '구글 드라이브·시트 저장 완료!';
+          } else {
+            el.photoUploadStatus.textContent = '시트 저장 확인 필요 (로컬에는 표시됨)';
+          }
         } else {
-          el.photoUploadStatus.textContent = '로컬 저장 완료 (Supabase 키 미입력)';
+          el.photoUploadStatus.textContent = '로컬 저장 완료';
         }
       } catch (err) {
         el.photoUploadStatus.textContent = '사진 처리 실패';
@@ -1640,7 +1540,7 @@ with check (bucket_id = 'plant-photos');</pre>
       el.modalPlantDescText.textContent = plant.description || '아직 설명이 없어요.';
       el.descEditorBox.classList.add('hidden');
       saveRegionData();
-      await syncPlantToSupabase(state.currentRegion, plant);
+      await syncPlantToSheet(state.currentRegion, plant);
     });
 
     el.noteForm.addEventListener('submit', async (e) => {
@@ -1663,7 +1563,7 @@ with check (bucket_id = 'plant-photos');</pre>
       el.feelingInput.value = '';
       saveRegionData();
       renderNotesList(plant);
-      await syncPlantToSupabase(state.currentRegion, plant);
+      await syncPlantToSheet(state.currentRegion, plant);
     });
 
     el.addPlantBtn.addEventListener('click', () => {
@@ -1701,12 +1601,11 @@ with check (bucket_id = 'plant-photos');</pre>
       closeAddPlantModal();
       renderSpotDetailsAndPlants();
       renderRegionMap();
-      await syncPlantToSupabase(state.currentRegion, newPlant);
+      await syncPlantToSheet(state.currentRegion, newPlant);
     });
 
     el.openCloudModalBtn.addEventListener('click', () => {
-      el.supabaseUrlInput.value = state.cloud.url || '';
-      el.supabaseKeyInput.value = state.cloud.anonKey || '';
+      el.appsScriptUrlInput.value = state.scriptUrl || '';
       el.cloudModal.classList.remove('hidden');
     });
 
@@ -1715,29 +1614,28 @@ with check (bucket_id = 'plant-photos');</pre>
     });
 
     el.disconnectCloudBtn.addEventListener('click', () => {
-      state.cloud = { url: '', anonKey: '' };
-      saveCloudConfig(state.cloud);
+      state.scriptUrl = '';
+      saveScriptUrl('');
       updateCloudBadge('idle');
       el.cloudModal.classList.add('hidden');
     });
 
     el.testAndSaveCloudBtn.addEventListener('click', async () => {
-      const url = el.supabaseUrlInput.value.trim().replace(/\/+$/, '');
-      const anonKey = el.supabaseKeyInput.value.trim();
-      if (!url || !anonKey) {
-        alert('Supabase Project URL과 Anon Key를 모두 입력해 주세요.');
+      const url = el.appsScriptUrlInput.value.trim();
+      if (!url) {
+        alert('Google Apps Script 웹 앱 URL을 입력해 주세요.');
         return;
       }
-      state.cloud = { url, anonKey };
-      saveCloudConfig(state.cloud);
-      const ok = await fetchAllFromSupabase();
+      state.scriptUrl = url;
+      saveScriptUrl(url);
+      const ok = await fetchAllFromSheet();
       if (ok) {
         renderSpotDetailsAndPlants();
         renderRegionMap();
         el.cloudModal.classList.add('hidden');
-        alert('Supabase와 연결되었어요! 두 학교의 식물 데이터가 함께 동기화됩니다.');
+        alert('구글 시트와 연결되었어요! 두 학교의 식물 데이터가 함께 동기화됩니다.');
       } else {
-        alert('연결을 확인하지 못했어요. URL, Anon Key, 그리고 SQL 테이블 생성 여부를 확인해 주세요.');
+        alert('구글 시트 연결을 확인하지 못했어요. Apps Script 배포 권한(모든 사용자)과 URL을 확인해 주세요.');
       }
     });
 
@@ -1752,8 +1650,8 @@ with check (bucket_id = 'plant-photos');</pre>
       el.mainApp.classList.add('flex');
       renderRegionMap();
       renderSpotDetailsAndPlants();
-      if (hasSupabase()) {
-        const synced = await fetchAllFromSupabase();
+      if (hasSheetBackend()) {
+        const synced = await fetchAllFromSheet();
         if (synced) {
           renderRegionMap();
           renderSpotDetailsAndPlants();
@@ -1770,8 +1668,8 @@ with check (bucket_id = 'plant-photos');</pre>
     el.tabGimcheon.addEventListener('click', () => switchRegion('gimcheon'));
     el.tabSuncheon.addEventListener('click', () => switchRegion('suncheon'));
 
-    if (hasSupabase()) {
-      fetchAllFromSupabase().then(() => {
+    if (hasSheetBackend()) {
+      fetchAllFromSheet().then(() => {
         if (!el.mainApp.classList.contains('hidden')) {
           renderRegionMap();
           renderSpotDetailsAndPlants();
